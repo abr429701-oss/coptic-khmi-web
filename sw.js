@@ -11,7 +11,7 @@ const PRECACHE = [
   "/coptic-khmi-web/icons/icon-512.png",
   "/coptic-khmi-web/icons/apple-touch-icon.png",
   "/coptic-khmi-web/_expo/static/js/web/empty-module-47f085cfab4479c4d7f996a76d264ede.js",
-  "/coptic-khmi-web/_expo/static/js/web/entry-77105821d91b3d9bb9874b6238d60852.js",
+  "/coptic-khmi-web/_expo/static/js/web/entry-2844407241b395e529938f389f12a118.js",
   "/coptic-khmi-web/_expo/static/js/web/html2canvas-110b6a994f25dec1cd5b447729fcc1a7.js",
   "/coptic-khmi-web/_expo/static/js/web/index-38cdafabc185847fb56185325b491e9c.js",
   "/coptic-khmi-web/_expo/static/js/web/jspdf.es-6b9964fdf3bba525b522ed18582360d0.js",
