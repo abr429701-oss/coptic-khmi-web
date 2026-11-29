@@ -37,6 +37,33 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// Web/PWA (iPhone installed web app): a real Expo push token cannot exist here, so
+// register a stable per-install WebToken[uuid] instead of 'no_token', mirroring the
+// desktop builds' DesktopToken. The sheet sender only targets ExponentPushToken rows,
+// so this never receives pushes by mistake. Stored under its own key so it is never
+// mistaken for a real token (Cloudflare sync reads only @khmi/last_valid_expo_token).
+const WEB_TOKEN_KEY = '@khmi/web_placeholder_token';
+
+function generateWebUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+async function getWebToken(): Promise<string> {
+  try {
+    const saved = await AsyncStorage.getItem(WEB_TOKEN_KEY);
+    if (saved) return saved;
+    const t = `WebToken[${generateWebUUID()}]`;
+    await AsyncStorage.setItem(WEB_TOKEN_KEY, t);
+    return t;
+  } catch {
+    return `WebToken[${generateWebUUID()}]`;
+  }
+}
+
 /* ------------------------------------------------------------
  * 0️⃣ التحقق المباشر من الشيت عبر الـ Apps Script (بدون Cache)
  * ------------------------------------------------------------ */
@@ -53,6 +80,10 @@ async function verifyTokenExistsInSheet(): Promise<boolean> {
     } catch (e) {
       console.log('⚠️ Failed to get fresh token for verification, using storage...');
       currentToken = (await getCurrentTokenFromStorage()) || 'no_token';
+    }
+
+    if (currentToken === 'no_token' && Platform.OS === 'web') {
+      currentToken = await getWebToken();
     }
 
     if (currentToken === 'no_token') return false;
@@ -148,7 +179,9 @@ export async function syncDeviceTokenWithSheet(forceResync: boolean = false) {
     const deviceId = await getDeviceId();
     const hardwareId = await getHardwareDeviceId();
     const lang = (await AsyncStorage.getItem('coptic_dictionary_language')) || 'ar';
-    const currentToken = token || 'no_token';
+    // Web/PWA builds register a stable WebToken[...] instead of 'no_token' so the sheet
+    // shows a token per device, like Android rows.
+    const currentToken = token || (Platform.OS === 'web' ? await getWebToken() : 'no_token');
 
     // Desktop/web can never hold an Expo push token (expo-notifications remote push is
     // Android/iOS-only and no web VAPID config exists), but the device must still be

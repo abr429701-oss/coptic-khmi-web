@@ -157,7 +157,16 @@ async function resolveDeviceId(): Promise<string> {
 async function restoreDeviceIdFromSheet(hardwareId: string): Promise<string | null> {
   try {
     const url = `${SCRIPT_URL}?action=getUser&hardwareId=${encodeURIComponent(hardwareId)}`;
-    const response = await fetch(url);
+    // Unknown devices can make the Apps Script take 45s+; cap at 8s so first-launch
+    // registration is never stalled (a new device id is generated instead).
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    let response: Response;
+    try {
+      response = await fetch(url, { signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
     const data = await response.json();
     if (data.success && data.deviceId) return data.deviceId;
     return null;
