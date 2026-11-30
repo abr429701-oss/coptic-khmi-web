@@ -1,6 +1,6 @@
 // Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v3';
+const VERSION = 'khmi-shell-v4';
 const RUNTIME = 'khmi-runtime-v3';
 const PRECACHE = [
   "/coptic-khmi-web/",
@@ -10,12 +10,12 @@ const PRECACHE = [
   "/coptic-khmi-web/icons/icon-192.png",
   "/coptic-khmi-web/icons/icon-512.png",
   "/coptic-khmi-web/icons/apple-touch-icon.png",
-  "/coptic-khmi-web/_expo/static/js/web/empty-module-62ebee25a31f135dc8891c9893498dc6.js",
-  "/coptic-khmi-web/_expo/static/js/web/entry-0743826758a78835aefe5e0bd065b5a0.js",
-  "/coptic-khmi-web/_expo/static/js/web/html2canvas-c09ad3809752464c726951582165eaee.js",
-  "/coptic-khmi-web/_expo/static/js/web/index-13c8efa6a29e8a642d73959780b96d65.js",
-  "/coptic-khmi-web/_expo/static/js/web/jspdf.es-29ced0422f85ea7a22cb74bbd5cf99f9.js",
-  "/coptic-khmi-web/_expo/static/js/web/purify-096bfdb1e0aa7daed70069517a7ba26c.js",
+  "/coptic-khmi-web/_expo/static/js/web/empty-module-06c2afd13645eb0375529089d2f87231.js",
+  "/coptic-khmi-web/_expo/static/js/web/entry-8abf188799e4a3368bb4ced6eb3aff42.js",
+  "/coptic-khmi-web/_expo/static/js/web/html2canvas-9d45a57078fbcaaec15908ce247e8199.js",
+  "/coptic-khmi-web/_expo/static/js/web/index-013d924b454f193dca9f721b9ea6e373.js",
+  "/coptic-khmi-web/_expo/static/js/web/jspdf.es-385baa6fd406ff05e54eb4115c3f328b.js",
+  "/coptic-khmi-web/_expo/static/js/web/purify-fd1b07ada05a46a42f72fccec2a217f7.js",
   "/coptic-khmi-web/assets/assets/fonts/CSAvaVeni-Regular.e144f2aacf53d8643d983c85c867b1e2.ttf",
   "/coptic-khmi-web/assets/assets/fonts/ava_arsany.bdc2af915a7fe35fdf00e287e704a5fc.ttf",
   "/coptic-khmi-web/assets/assets/fonts/ava_our.35c3c08b9128d1847e9138bad62b5cfe.ttf",
