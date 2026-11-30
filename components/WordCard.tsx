@@ -154,7 +154,7 @@ export function WordCard({ entry, index, query, displayMeaning, forceLang, audio
                     {
                       color: copticFirst ? colors.copticText : colors.arabicText,
                       ...(compactResult ? {
-                        textAlign: "left",
+                        textAlign: queryRTL ? "right" : "left",
                         writingDirection: queryRTL ? "rtl" : "ltr",
                         alignSelf: "stretch",
                       } : {}),
