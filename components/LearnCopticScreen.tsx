@@ -114,6 +114,16 @@ let globalCertMappings: { [level: string]: any } = {};
 // ✅ رابط السيرفر المركزي الموحد
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5KnoKYSa1cJAtMg4jZ2n5Rh5zlX3e1zXJG17saKB_4lj8KZYblVh26sH0DntSqfOFZg/exec";
 
+// Apps Script cannot answer a CORS preflight: it replies to OPTIONS without any
+// Access-Control-Allow-* header, so a POST carrying "application/json" from a
+// browser/WebView origin (the desktop shell serves the app on http://127.0.0.1,
+// the iPhone PWA on github.io) fails with "TypeError: Failed to fetch" before it
+// is ever sent - the code number and the offline queue never reached the sheet.
+// text/plain keeps the exact same JSON body but is a CORS-simple request, which
+// Apps Script accepts and answers with Access-Control-Allow-Origin: *. Native
+// Android keeps application/json, so Android behaviour is unchanged.
+const SCRIPT_JSON_CONTENT_TYPE = Platform.OS === "web" ? "text/plain;charset=UTF-8" : "application/json";
+
 const isWeb = Platform.OS === "web";
 const STORAGE_DIR = !isWeb ? `${FileSystem.documentDirectory}coptic_learn/` : "";
 const GLOBAL_COVER_ID = "18FxsPyqqvc3hdUKiqKT-UNXT2Pn4PmPp";
@@ -162,7 +172,7 @@ if (!isWeb) {
           const resp = await fetch(`${APPS_SCRIPT_URL}?action=submitExam`, {
             method: "POST",
             body: JSON.stringify(sub),
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": SCRIPT_JSON_CONTENT_TYPE }
           });
           const res = await resp.json();
           if (res.success || res.already_submitted || res.already_processed) {
@@ -556,7 +566,7 @@ export function LearnCopticScreen() {
       const resp = await fetch(`${APPS_SCRIPT_URL}?action=generateCode`, {
         method: "POST",
         body: JSON.stringify({ action: "generateCode", name: studentName, phone: cleanPhone, code: finalCode }),
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": SCRIPT_JSON_CONTENT_TYPE }
       });
       const res = await resp.json();
       if (res.success) {
@@ -1344,7 +1354,7 @@ export function LearnCopticScreen() {
             method: "POST",
             body: JSON.stringify(submission),
             headers: {
-              "Content-Type": "application/json"
+              "Content-Type": SCRIPT_JSON_CONTENT_TYPE
             }
           });
           const res = await resp.json();
@@ -1381,7 +1391,7 @@ export function LearnCopticScreen() {
           const resp = await fetch(`${APPS_SCRIPT_URL}?action=generateCode`, {
             method: "POST",
             body: JSON.stringify({ action: "generateCode", ...req }),
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": SCRIPT_JSON_CONTENT_TYPE }
           });
           const res = await resp.json();
           if (!res.success) remaining.push(req);
@@ -2508,7 +2518,7 @@ export function LearnCopticScreen() {
           const resp = await fetch(`${APPS_SCRIPT_URL}?action=submitExam`, {
             method: "POST",
             body: JSON.stringify(submission),
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": SCRIPT_JSON_CONTENT_TYPE }
           });
           const res = await resp.json();
           console.log("✅ Server Response:", res);
