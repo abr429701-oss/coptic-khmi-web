@@ -670,12 +670,6 @@ export default function DictionaryScreen() {
   // the browser/gesture back closes the sheet (on Android, hardware back fires the
   // Modal's onRequestClose; standalone iOS PWA has no such trigger).
   const wordHistPushed = useRef(false);
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined") return;
-    const onPop = () => { wordHistPushed.current = false; setSelectedEntry(null); };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
   const closeWordDetail = useCallback(() => {
     if (Platform.OS === "web" && wordHistPushed.current) {
       wordHistPushed.current = false;
@@ -687,7 +681,57 @@ export default function DictionaryScreen() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeScreen, setActiveScreen] = useState<Screen>("home");
   const [showCoptic, setShowCoptic] = useState(false);
-  const openSyncFromAudioReminder = useCallback(() => setSyncVisible(true), []);
+
+  // Web/PWA global back-parity with Android: one popstate handler for every layer.
+  // Each opened layer pushes a browser history entry; back closes the topmost open
+  // layer: word sheet > drawer > sync sheet > Coptic keyboard > screen > exit at home.
+  const drawerHistPushed = useRef(false);
+  const syncHistPushed = useRef(false);
+  const screenHistPushed = useRef(false);
+  const backLayers = useRef({ selectedEntry, drawerOpen, syncVisible, showCoptic, activeScreen });
+  backLayers.current = { selectedEntry, drawerOpen, syncVisible, showCoptic, activeScreen };
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const onPop = () => {
+      const c = backLayers.current;
+      if (c.selectedEntry) { wordHistPushed.current = false; setSelectedEntry(null); return; }
+      if (c.drawerOpen) { drawerHistPushed.current = false; setDrawerOpen(false); return; }
+      if (c.syncVisible) { syncHistPushed.current = false; setSyncVisible(false); return; }
+      if (c.showCoptic) { setShowCoptic(false); return; }
+      if (c.activeScreen !== "home") { screenHistPushed.current = false; setActiveScreen("home"); return; }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const pushNavEntry = (tag: string) => {
+    if (Platform.OS === "web" && typeof window !== "undefined" && window.history?.pushState) {
+      try { window.history.pushState({ khmiNav: tag }, ""); return true; } catch { /* non-fatal */ }
+    }
+    return false;
+  };
+  const openDrawerMenu = useCallback(() => {
+    if (pushNavEntry("drawer")) drawerHistPushed.current = true;
+    setDrawerOpen(true);
+  }, []);
+  const closeDrawerMenu = useCallback(() => {
+    if (Platform.OS === "web" && drawerHistPushed.current) {
+      drawerHistPushed.current = false;
+      try { window.history.back(); return; } catch { /* fall through */ }
+    }
+    setDrawerOpen(false);
+  }, []);
+  const openSyncSheet = useCallback(() => {
+    if (pushNavEntry("sync")) syncHistPushed.current = true;
+    setSyncVisible(true);
+  }, []);
+  const closeSyncSheet = useCallback(() => {
+    if (Platform.OS === "web" && syncHistPushed.current) {
+      syncHistPushed.current = false;
+      try { window.history.back(); return; } catch { /* fall through */ }
+    }
+    setSyncVisible(false);
+  }, []);
+  const openSyncFromAudioReminder = openSyncSheet;
 
 
 
@@ -823,15 +867,17 @@ export default function DictionaryScreen() {
   // أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬ ط·آ§ط¸â€‍ط·ع¾ط¸â€ ط¸â€ڑط¸â€‍ ط·آ¨ط¸ظ¹ط¸â€  ط·آ§ط¸â€‍ط·آ´ط·آ§ط·آ´ط·آ§ط·ع¾ أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬أ¢â€‌â‚¬
   const handleNavigate = useCallback((screen: Screen) => {
     if (screen === "download") {
-      setSyncVisible(true);
+      openSyncSheet();
     } else if (screen === "favorites") {
 
 
       setShowOnlyFavorites(true);
+      if (pushNavEntry("screen")) screenHistPushed.current = true;
       setActiveScreen("favorites");
       logActivity("screen_view", undefined, "favorites");
     } else {
       if (screen === "home") setShowOnlyFavorites(false);
+      if (screen !== "home" && pushNavEntry("screen")) screenHistPushed.current = true;
       setActiveScreen(screen);
       logActivity("screen_view", undefined, screen);
     }
@@ -1158,9 +1204,9 @@ export default function DictionaryScreen() {
           onMenuPress={() => {
             Keyboard.dismiss();
             setShowCoptic(false);
-            setDrawerOpen(true);
+            openDrawerMenu();
           }}
-          onSyncPress={() => setSyncVisible(true)}
+          onSyncPress={openSyncSheet}
           isOfflineReady={isOfflineReady}
           isAbout={isAboutPage}
           compact={activeScreen !== "home"}
@@ -1299,7 +1345,7 @@ export default function DictionaryScreen() {
       <DrawerMenu
 
         isOpen={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeDrawerMenu}
         onNavigate={handleNavigate}
         activeScreen={activeScreen}
         favoritesCount={favorites.length}
@@ -1325,7 +1371,7 @@ export default function DictionaryScreen() {
 
       <SyncSheet
         visible={syncVisible}
-        onClose={() => setSyncVisible(false)}
+        onClose={closeSyncSheet}
         lastSync={lastSync}
         entryCount={entries.length}
         audioCount={audioDownloadedCount}
