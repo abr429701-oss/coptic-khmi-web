@@ -62,32 +62,59 @@ const ALPHA_SIZE = LOGO_SIZE;
 const WORD = ["Ⲭ", "ⲏ", "ⲙ", "ⲓ"];
 
 /* ─── صوت الويب — نفس ناقوس أندرويد الأصلي startup_bell.wav ───────────── */
-// Browsers may block autoplay before a user gesture; we retry once on the
-// first tap/keypress and never claim audible playback without it.
-const STARTUP_BELL_URL = require("@/assets/sounds/startup_bell.wav");
-function playWebChime() {
-  let played = false;
-  const doPlay = () => {
-    if (played) return;
-    try {
-      const a = new window.Audio(STARTUP_BELL_URL);
-      a.volume = 1.0;
-      played = true;
-      const p = a.play();
-      if (p && typeof (p as any).catch === "function") {
-        (p as Promise<void>).catch(() => { played = false; deferToGesture(); });
-      }
-    } catch (_) {
-      played = false;
+// The bell is preloaded at module load so playback never waits on a network
+// fetch at splash time. Desktop shells allow autoplay (src-tauri sets this per
+// OS), so it plays with the splash exactly like Android. Where a browser still
+// blocks autoplay before a user gesture (iPhone Safari/PWA, by Apple rule), we
+// retry once on the first touch/keypress and never claim playback without it.
+const STARTUP_WAV = require("@/assets/sounds/startup_bell.wav");
+const startupBell: HTMLAudioElement | null = (() => {
+  if (typeof window === "undefined" || typeof (window as any).Audio !== "function") return null;
+  try {
+    const asset: any = STARTUP_WAV;
+    const url = typeof asset === "string" ? asset : (asset && asset.uri) || String(asset);
+    const el = new window.Audio();
+    el.preload = "auto";
+    el.src = url;
+    el.volume = 1.0;
+    el.load();
+    return el;
+  } catch (_) {
+    return null;
+  }
+})();
+let startupBellPlayed = false;
+function playStartupBell() {
+  if (!startupBell || startupBellPlayed) return;
+  try {
+    startupBell.currentTime = 0;
+    const pr = startupBell.play();
+    if (pr && typeof (pr as any).then === "function") {
+      (pr as Promise<void>).then(() => { startupBellPlayed = true; }).catch(() => deferBellToGesture());
+    } else {
+      startupBellPlayed = true;
     }
+  } catch (_) {
+    deferBellToGesture();
+  }
+}
+function deferBellToGesture() {
+  if (startupBellPlayed || !startupBell) return;
+  const once = () => {
+    if (startupBellPlayed || !startupBell) return;
+    try {
+      startupBell.currentTime = 0;
+      const pr = startupBell.play();
+      if (pr && typeof (pr as any).then === "function") {
+        (pr as Promise<void>).then(() => { startupBellPlayed = true; }).catch(() => { /* stay silent */ });
+      } else {
+        startupBellPlayed = true;
+      }
+    } catch (_) { /* no audio is acceptable */ }
   };
-  const deferToGesture = () => {
-    const onGesture = () => doPlay();
-    window.addEventListener("pointerdown", onGesture, { once: true });
-    window.addEventListener("touchstart", onGesture, { once: true });
-    window.addEventListener("keydown", onGesture, { once: true });
-  };
-  doPlay();
+  window.addEventListener("pointerdown", once, { once: true });
+  window.addEventListener("touchstart", once, { once: true });
+  window.addEventListener("keydown", once, { once: true });
 }
 
 interface Props { onFinish: () => void }
@@ -143,7 +170,7 @@ export function SplashAnimation({ onFinish }: Props) {
         if (Platform.OS === "web") {
           if (!introSoundStarted) {
             introSoundStarted = true;
-            playWebChime();
+            playStartupBell();
           }
           audioSafetyTimer = setTimeout(() => {
             if (mounted) setAudioFinished(true);
