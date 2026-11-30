@@ -39,7 +39,7 @@ console.log('offline-manifest: ' + precache.length + ' shell + ' + bibleFiles.le
 
 const sw = `// Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v3';
+const VERSION = 'khmi-shell-v4';
 const RUNTIME = 'khmi-runtime-v3';
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 
@@ -94,6 +94,7 @@ fs.writeFileSync(path.join(DIST, 'sw.js'), sw);
 
 // 2) index.html: manifest, iOS web-app meta, icons, SW registration.
 let html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+html = html.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"', 'content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"');
 const headAdd = `
   <script>window.__KHMI_BASE__ = '${BASE}';</script>
   <link rel="manifest" href="${BASE}/manifest.json" />

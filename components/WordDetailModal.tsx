@@ -16,6 +16,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWebSafeArea } from "./webSafeArea";
 import type { DictionaryEntry } from "@/hooks/useDictionary";
 import { useFavorites } from "@/hooks/useFavorites";
 import { AudioPlayer } from "@/components/AudioPlayer";
@@ -325,6 +326,7 @@ export function WordDetailModal({
   const isEntryArabic = entryLang === "ar";
   const tEntry = translations[entryLang as keyof typeof translations] || translations.ar;
   const insets = useSafeAreaInsets();
+  const webSafe = useWebSafeArea();
   const { height: windowHeight } = useWindowDimensions();
   const compactLayout = windowHeight < 960;
   const { currentAppLink } = useAppUpdate();
@@ -511,7 +513,8 @@ export function WordDetailModal({
               borderColor: colors.cardBorder,
               height: compactLayout ? "99%" : "92%",
               maxHeight: compactLayout ? "99%" : "92%",
-              paddingBottom: safeBottom,
+              paddingBottom: Platform.OS === "web" ? Math.max(safeBottom, webSafe.bottom) : safeBottom,
+              paddingTop: Platform.OS === "web" ? webSafe.top : 0,
             },
           ]}
           onPress={() => { }}
@@ -521,6 +524,9 @@ export function WordDetailModal({
           <View style={[styles.header, { borderBottomColor: colors.separator }]}>
             <TouchableOpacity
               onPress={onClose}
+              hitSlop={14}
+              accessibilityRole="button"
+              accessibilityLabel="رجوع"
               style={[
                 styles.closeBtn,
                 { backgroundColor: colors.chipBg, borderColor: colors.cardBorder, borderWidth: 1 },

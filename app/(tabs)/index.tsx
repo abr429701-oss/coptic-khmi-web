@@ -666,6 +666,23 @@ export default function DictionaryScreen() {
   const [filterVisible, setFilterVisible] = useState(false);
   const [syncVisible, setSyncVisible] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<DictionaryEntry | null>(null);
+  // Web/PWA back-parity with Android: opening a word pushes a browser history entry so
+  // the browser/gesture back closes the sheet (on Android, hardware back fires the
+  // Modal's onRequestClose; standalone iOS PWA has no such trigger).
+  const wordHistPushed = useRef(false);
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const onPop = () => { wordHistPushed.current = false; setSelectedEntry(null); };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const closeWordDetail = useCallback(() => {
+    if (Platform.OS === "web" && wordHistPushed.current) {
+      wordHistPushed.current = false;
+      try { window.history.back(); return; } catch { /* fall through */ }
+    }
+    setSelectedEntry(null);
+  }, []);
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeScreen, setActiveScreen] = useState<Screen>("home");
@@ -1054,6 +1071,9 @@ export default function DictionaryScreen() {
     };
 
     addToHistory(selected);
+    if (Platform.OS === "web" && typeof window !== "undefined" && window.history?.pushState) {
+      try { window.history.pushState({ khmiWord: true }, ""); wordHistPushed.current = true; } catch { /* non-fatal */ }
+    }
     setSelectedEntry(selected);
     logActivity("open", entry);
   }, [addToHistory, deferredSearchQuery, lang, getEntriesByLemma]);
@@ -1291,7 +1311,7 @@ export default function DictionaryScreen() {
         alternateEntries={(selectedEntry as any)?._alternateEntries || []}
         searchTerm={deferredSearchQuery}
         displayMeaning={selectedEntry ? getDisplayMeaning(selectedEntry) : undefined}
-        onClose={() => setSelectedEntry(null)}
+        onClose={closeWordDetail}
         getAudioSource={getAudioSource}
         cachePlayedAudio={cachePlayedAudio}
       />
