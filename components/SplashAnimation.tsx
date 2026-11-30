@@ -108,6 +108,7 @@ export function SplashAnimation({ onFinish }: Props) {
   const [audioFinished, setAudioFinished] = useState(false);
   const [minimumDisplayElapsed, setMinimumDisplayElapsed] = useState(false);
   const [wordW, setWordW] = useState(0);
+  const [subNatW, setSubNatW] = useState(0);
   const soundRef = useRef<Audio.Sound | null>(null);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
@@ -221,8 +222,16 @@ export function SplashAnimation({ onFinish }: Props) {
   // at its natural width like native (fits phone widths at full size).
   const SUB_TEXT = "COPTIC DICTIONARY";
   const subBaseSize = Math.min(17, Math.max(15, SUB_SIZE + 2));
+  // Match Android: the tagline sits under a gold line exactly as wide as the
+  // name, and is itself narrower than the line. On web adjustsFontSizeToFit is
+  // a no-op, so measure the natural tagline width once and scale the font down
+  // until it fits inside the name width.
+  const subFontSize =
+    Platform.OS === "web" && wordW > 4 && subNatW > wordW - 4
+      ? Math.max(9, Math.floor(subBaseSize * ((wordW - 4) / subNatW)))
+      : subBaseSize;
   const subWebStyle = Platform.OS === "web"
-    ? ({ alignSelf: "center", maxWidth: "96%", whiteSpace: "nowrap" } as const)
+    ? ({ alignSelf: "center", width: wordW > 0 ? wordW : undefined, textAlign: "center", whiteSpace: "nowrap" } as const)
     : ({ width: wordW } as const);
 
   const isAlpha = splashMode === "alpha";
@@ -337,9 +346,10 @@ export function SplashAnimation({ onFinish }: Props) {
             <Animated.View style={[styles.lineInner, { opacity: lineTx, transform: [{ translateX: lineX }] }]} />
           </View>
           <Animated.Text
-            style={[styles.sub, { opacity: subOp, fontSize: subBaseSize }, subWebStyle]}
+            style={[styles.sub, { opacity: subOp, fontSize: subFontSize }, subWebStyle]}
             numberOfLines={Platform.OS === "web" ? undefined : 1}
             adjustsFontSizeToFit={Platform.OS !== "web"}
+            onLayout={Platform.OS === "web" ? (e) => { if (subNatW === 0) setSubNatW(e.nativeEvent.layout.width); } : undefined}
           >
             COPTIC DICTIONARY
           </Animated.Text>

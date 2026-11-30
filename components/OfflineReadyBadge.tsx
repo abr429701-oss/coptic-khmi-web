@@ -78,20 +78,9 @@ export default function OfflineReadyBadge() {
     };
   }, []);
 
-  if (state === "hidden") return null;
-  const ready = state === "ready";
-  return (
-    <View style={[styles.pill, ready ? styles.ready : styles.preparing]}>
-      <Feather name={ready ? "check-circle" : "download-cloud"} size={13} color={ready ? "#7CFC9A" : "#F5C96B"} />
-      <Text style={[styles.text, { color: ready ? "#7CFC9A" : "#F5C96B" }]}>
-        {ready
-          ? "جاهزة للعمل بدون إنترنت"
-          : progress && progress.total > 0
-            ? `جاري تجهيز النسخة للعمل بدون إنترنت… ${Math.floor((progress.done / progress.total) * 100)}%`
-            : "جاري تجهيز النسخة للعمل بدون إنترنت…"}
-      </Text>
-    </View>
-  );
+  // Badge pill removed at the owner's request (UI only). The effect above still
+  // runs: it fills and re-verifies the offline cache exactly as before.
+  return null;
 }
 
 const styles = StyleSheet.create({

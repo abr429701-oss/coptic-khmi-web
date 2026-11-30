@@ -3,8 +3,17 @@
 import "@/hooks/backgroundTasks";
 if (typeof document !== "undefined") {
   const vs = document.createElement("style");
-  vs.textContent = "*::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}video{object-fit:contain !important;object-position:50% 50% !important;direction:ltr !important;margin-left:auto !important;margin-right:auto !important}[dir=\"auto\"]{unicode-bidi:plaintext !important}";
+  vs.textContent = "*::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}video{object-fit:contain !important;object-position:50% 50% !important;direction:ltr !important;margin-left:auto !important;margin-right:auto !important}[dir=\"auto\"]{unicode-bidi:plaintext !important}html{-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important}";
   document.head.appendChild(vs);
+  // Android phones run with an RTL system (Arabic), but RN-web defaults to LTR,
+  // which mirrors every row vs the Android app. Match Android: RTL root, and
+  // I18nManager.isRTL=true so the app's own direction math (rtlFlex/alignSide)
+  // resolves exactly like it does on Android.
+  document.documentElement.setAttribute("dir", "rtl");
+  try {
+    const { I18nManager } = require("react-native");
+    if (I18nManager) I18nManager.isRTL = true;
+  } catch (e) {}
 }
 if (typeof document !== "undefined") {
   // Inputs: align by the first strong character of the value (or placeholder when empty), like the mobile app.
