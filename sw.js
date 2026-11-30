@@ -10,12 +10,12 @@ const PRECACHE = [
   "/coptic-khmi-web/icons/icon-192.png",
   "/coptic-khmi-web/icons/icon-512.png",
   "/coptic-khmi-web/icons/apple-touch-icon.png",
-  "/coptic-khmi-web/_expo/static/js/web/empty-module-06c2afd13645eb0375529089d2f87231.js",
-  "/coptic-khmi-web/_expo/static/js/web/entry-1fcf4436349b88a6173e950b444973a1.js",
-  "/coptic-khmi-web/_expo/static/js/web/html2canvas-9d45a57078fbcaaec15908ce247e8199.js",
-  "/coptic-khmi-web/_expo/static/js/web/index-013d924b454f193dca9f721b9ea6e373.js",
-  "/coptic-khmi-web/_expo/static/js/web/jspdf.es-385baa6fd406ff05e54eb4115c3f328b.js",
-  "/coptic-khmi-web/_expo/static/js/web/purify-fd1b07ada05a46a42f72fccec2a217f7.js",
+  "/coptic-khmi-web/_expo/static/js/web/empty-module-7a3b6269d1c51711b9094d27eccde87e.js",
+  "/coptic-khmi-web/_expo/static/js/web/entry-9eb2c44a440f5b7c0640aee737047489.js",
+  "/coptic-khmi-web/_expo/static/js/web/html2canvas-30b050f4a340d66913c2dfae23eb6062.js",
+  "/coptic-khmi-web/_expo/static/js/web/index-a8919f4de5561351e423e09f14a8f2a3.js",
+  "/coptic-khmi-web/_expo/static/js/web/jspdf.es-ada834883065b4feb280a012ed85a8c7.js",
+  "/coptic-khmi-web/_expo/static/js/web/purify-414e4e6702bfbeeb34ec64b41476162a.js",
   "/coptic-khmi-web/assets/assets/fonts/CSAvaVeni-Regular.e144f2aacf53d8643d983c85c867b1e2.ttf",
   "/coptic-khmi-web/assets/assets/fonts/ava_arsany.bdc2af915a7fe35fdf00e287e704a5fc.ttf",
   "/coptic-khmi-web/assets/assets/fonts/ava_our.35c3c08b9128d1847e9138bad62b5cfe.ttf",
@@ -121,5 +121,31 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
     )
+  );
+});
+
+// Web Push (installed iOS PWA, iOS 16.4+): show server-pushed notifications.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  const title = data.title || 'Ⲭⲏⲙⲓ';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || '',
+    icon: '/coptic-khmi-web/icons/icon-192.png',
+    badge: '/coptic-khmi-web/icons/icon-192.png',
+    dir: 'auto',
+    data: { url: data.url || '/coptic-khmi-web/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || '/coptic-khmi-web/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) { if ('focus' in client) return client.focus(); }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
+      return undefined;
+    })
   );
 });
