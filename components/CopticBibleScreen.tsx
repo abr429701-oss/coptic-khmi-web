@@ -150,7 +150,7 @@ const waitForPosterRender = async (): Promise<void> => {
 };
 
 const isBibleVerseRtl = (language: string): boolean => ['ar', 'he', 'sy'].includes(language);
-const getBibleVerseAlignment = (language: string): 'left' | 'right' => language === 'ar' ? 'left' : 'right';
+const getBibleVerseAlignment = (language: string): 'left' | 'right' => language === 'ar' ? 'right' : 'left';
 const getBibleVerseWritingDirection = (language: string): 'ltr' | 'rtl' => isBibleVerseRtl(language) ? 'rtl' : 'ltr';
 const getExportVerseText = (text: string, language: string): string => {
   const value = String(text ?? '');
@@ -399,7 +399,7 @@ const BookItem = React.memo(({ item, index, isDark, lang, isRTL, onPress }: any)
       </Text>
     </View>
     <View style={{ flex: 1 }}>
-      <Text style={[styles.bookTitleAr, { color: isDark ? "#FFF" : "#333", textAlign: lang === 'ar' ? 'left' : 'right', marginTop: item.testament === 'old' ? 5 : 0 }]}>
+      <Text style={[styles.bookTitleAr, { color: isDark ? "#FFF" : "#333", textAlign: lang === 'ar' ? 'right' : 'left', marginTop: item.testament === 'old' ? 5 : 0 }]}>
         {getBookTitle(item, lang)}
       </Text>
     </View>
@@ -1207,11 +1207,11 @@ export function CopticBibleScreen() {
       </View>
       <View style={{ flex: 1 }}>
         {item.titleCoptic && (
-          <Text style={[styles.bookTitleCoptic, { color: isDark ? "#C8A951" : "#8B0000", textAlign: lang === 'ar' ? 'left' : 'right' }]}>
+          <Text style={[styles.bookTitleCoptic, { color: isDark ? "#C8A951" : "#8B0000", textAlign: lang === 'ar' ? 'right' : 'left' }]}>
             {toCS(item.titleCoptic)}
           </Text>
         )}
-        <Text style={[styles.bookTitleAr, { color: isDark ? "#FFF" : "#333", textAlign: lang === 'ar' ? 'left' : 'right', marginTop: item.testament === 'old' ? 5 : 0 }]}>
+        <Text style={[styles.bookTitleAr, { color: isDark ? "#FFF" : "#333", textAlign: lang === 'ar' ? 'right' : 'left', marginTop: item.testament === 'old' ? 5 : 0 }]}>
           {lang === 'ar' ? item.titleAr : item.id}
         </Text>
       </View>
@@ -1325,7 +1325,7 @@ export function CopticBibleScreen() {
                     {
                       color: isDark ? "#F0F0F0" : "#222",
                       fontSize: lk === 'cb' ? fontSize + 4 : (isRtl ? fontSize : fontSize - 2),
-                      textAlign: isRtl ? 'left' : 'right',
+                      textAlign: isRtl ? 'right' : 'left',
                     }
                   ]}>
                   {displayText}
@@ -1374,7 +1374,7 @@ export function CopticBibleScreen() {
                     color: isDark ? '#F0F0F0' : '#292722',
                     fontSize: languageCode === 'cb' ? tableBodyFontSize + 2 : (isRtlText ? Math.max(11, tableBodyFontSize - 1) : Math.max(10, tableBodyFontSize - 3)),
                     lineHeight: languageCode === 'cb' ? tableBodyFontSize + 14 : tableBodyFontSize + 10,
-                    textAlign: isRtlText ? 'left' : 'right',
+                    textAlign: isRtlText ? 'right' : 'left',
                     writingDirection: getBibleVerseWritingDirection(languageCode),
                   }
                 ]}
@@ -2080,8 +2080,8 @@ export function CopticBibleScreen() {
               <View style={[styles.resultsHeading, { backgroundColor: isDark ? '#211F1B' : '#FFFDF8', borderColor: isDark ? 'rgba(200,169,81,0.2)' : '#EEE8D9' }]}>
                 <View style={styles.resultsHeadingIcon}><Feather name="book-open" size={17} color="#8B0000" /></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.sectionTitle, { color: isDark ? '#E6C96E' : '#8B0000', textAlign: isRTL ? 'left' : 'right', marginBottom: 0 }]}>{t.bible.search_results}</Text>
-                  <Text style={[styles.resultsCount, { color: isDark ? '#AAA49A' : '#817B70', textAlign: isRTL ? 'left' : 'right' }]}>{globalResults.length} {lang === 'ar' ? 'آية مطابقة' : 'matching verses'}</Text>
+                  <Text style={[styles.sectionTitle, { color: isDark ? '#E6C96E' : '#8B0000', textAlign: isRTL ? 'right' : 'left', marginBottom: 0 }]}>{t.bible.search_results}</Text>
+                  <Text style={[styles.resultsCount, { color: isDark ? '#AAA49A' : '#817B70', textAlign: isRTL ? 'right' : 'left' }]}>{globalResults.length} {lang === 'ar' ? 'آية مطابقة' : 'matching verses'}</Text>
                 </View>
               </View>
             )}
