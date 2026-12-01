@@ -140,7 +140,7 @@ if (!isWeb) {
       // 1. مزامنة الشهادات وحالات الطلاب للجميع (Stealth Sync)
       for (let lvl of ["1", "2"]) {
         try {
-          const resp = await fetch(`${APPS_SCRIPT_URL}?action=getAllCertificates&level=${lvl}`);
+          const resp = await fetch(`${APPS_SCRIPT_URL}?action=getAllCertificates&level=${lvl}&t=${Date.now()}`);
           const fullMapping = await resp.json();
           if (fullMapping && !fullMapping.error) {
             await AsyncStorage.setItem(`@cached_cert_mapping_v1_lvl_${lvl}`, JSON.stringify(fullMapping));
@@ -169,7 +169,7 @@ if (!isWeb) {
         let list = JSON.parse(offlineSubsStr);
         if (Array.isArray(list) && list.length > 0) {
           const sub = list[0];
-          const resp = await fetch(`${APPS_SCRIPT_URL}?action=submitExam`, {
+          const resp = await fetch(`${APPS_SCRIPT_URL}?action=submitExam&t=${Date.now()}`, {
             method: "POST",
             body: JSON.stringify(sub),
             headers: { "Content-Type": SCRIPT_JSON_CONTENT_TYPE }
@@ -563,7 +563,7 @@ export function LearnCopticScreen() {
         setIsGenerating(false);
         return;
       }
-      const resp = await fetch(`${APPS_SCRIPT_URL}?action=generateCode`, {
+      const resp = await fetch(`${APPS_SCRIPT_URL}?action=generateCode&t=${Date.now()}`, {
         method: "POST",
         body: JSON.stringify({ action: "generateCode", name: studentName, phone: cleanPhone, code: finalCode }),
         headers: { "Content-Type": SCRIPT_JSON_CONTENT_TYPE }
@@ -651,7 +651,7 @@ export function LearnCopticScreen() {
     if (searchId !== certSearchIdRef.current) return;
 
     try {
-      const resp = await fetch(`${APPS_SCRIPT_URL}?action=getCertificateFullStatus&code=${code}&level=${level}`);
+      const resp = await fetch(`${APPS_SCRIPT_URL}?action=getCertificateFullStatus&code=${code}&level=${level}&t=${Date.now()}`);
       const res = await resp.json();
 
       if (searchId !== certSearchIdRef.current) return;
@@ -808,7 +808,11 @@ export function LearnCopticScreen() {
 
   const downloadCertificate = async () => {
     if (isWeb) {
-      Alert.alert("تنبيه", "التحميل المباشر غير متاح في نسخة الويب حالياً.");
+      if (!foundCert || !foundCert.id) return;
+      // زي الأندرويد: بنفتح ملف الـ PDF الرسمي للشهادة، والمتصفح بينزّله على الجهاز
+      const pdfUrl = `https://docs.google.com/presentation/d/${foundCert.id}/export/pdf?t=${Date.now()}`;
+      if (typeof window !== "undefined") window.open(pdfUrl, "_blank");
+      setSystemAlert({ title: "جاري التحميل", message: "الشهادة بتتنزّل كملف PDF. لو فتحت في سفاري، اختار مشاركة ثم حفظ في الملفات.", type: "success" });
       return;
     }
     if (!foundCert) return;
@@ -900,7 +904,7 @@ export function LearnCopticScreen() {
       const net = await NetInfo.fetch();
       if (!net.isConnected) return;
 
-      const resp = await fetch(`${APPS_SCRIPT_URL}?action=getAllCertificates&level=${level}`);
+      const resp = await fetch(`${APPS_SCRIPT_URL}?action=getAllCertificates&level=${level}&t=${Date.now()}`);
       const fullMapping = await resp.json();
 
       if (fullMapping && !fullMapping.error) {
@@ -948,7 +952,7 @@ export function LearnCopticScreen() {
       const net = await NetInfo.fetch();
       if (!net.isConnected) return;
 
-      const resp = await fetch(`${APPS_SCRIPT_URL}?action=getCertificateFullStatus&code=${code}&level=${level}`);
+      const resp = await fetch(`${APPS_SCRIPT_URL}?action=getCertificateFullStatus&code=${code}&level=${level}&t=${Date.now()}`);
       const res = await resp.json();
       if (res.success) {
         const cacheKey = `@cached_cert_mapping_v1_lvl_${level}`;
@@ -1350,7 +1354,7 @@ export function LearnCopticScreen() {
 
       for (const submission of queue) {
         try {
-          const resp = await fetch(`${APPS_SCRIPT_URL}?action=submitExam`, {
+          const resp = await fetch(`${APPS_SCRIPT_URL}?action=submitExam&t=${Date.now()}`, {
             method: "POST",
             body: JSON.stringify(submission),
             headers: {
@@ -1388,7 +1392,7 @@ export function LearnCopticScreen() {
       const remaining = [];
       for (const req of queue) {
         try {
-          const resp = await fetch(`${APPS_SCRIPT_URL}?action=generateCode`, {
+          const resp = await fetch(`${APPS_SCRIPT_URL}?action=generateCode&t=${Date.now()}`, {
             method: "POST",
             body: JSON.stringify({ action: "generateCode", ...req }),
             headers: { "Content-Type": SCRIPT_JSON_CONTENT_TYPE }
@@ -1698,7 +1702,7 @@ export function LearnCopticScreen() {
                 const controller = new AbortController();
                 const timeoutId = setTimeout(() => controller.abort(), 5000);
                 try {
-                  const qRes = await fetch(`${APPS_SCRIPT_URL}?action=getQuestions&url=${encodeURIComponent(item.examUrl)}`, { signal: controller.signal });
+                  const qRes = await fetch(`${APPS_SCRIPT_URL}?action=getQuestions&url=${encodeURIComponent(item.examUrl)}&t=${Date.now()}`, { signal: controller.signal });
                   clearTimeout(timeoutId);
                   const qData = await qRes.json();
                   if (qData.questions) await AsyncStorage.setItem(examKey, JSON.stringify(qData.questions));
@@ -2515,7 +2519,7 @@ export function LearnCopticScreen() {
       const net = await NetInfo.fetch();
       if (net.isConnected) {
         try {
-          const resp = await fetch(`${APPS_SCRIPT_URL}?action=submitExam`, {
+          const resp = await fetch(`${APPS_SCRIPT_URL}?action=submitExam&t=${Date.now()}`, {
             method: "POST",
             body: JSON.stringify(submission),
             headers: { "Content-Type": SCRIPT_JSON_CONTENT_TYPE }
