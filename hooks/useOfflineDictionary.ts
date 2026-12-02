@@ -752,6 +752,27 @@ export function useOfflineDictionary(): OfflineDictionary {
         if (abortRef.current) break;
       }
 
+      // Automatic retry passes for files that failed transiently (flaky mobile networks).
+      for (let retryPass = 0; retryPass < 3 && !abortRef.current; retryPass += 1) {
+        const leftover = allAudio.filter((entry) => !currentIndex.has(audioIdFor(entry)));
+        if (leftover.length === 0) break;
+        await new Promise<void>((r) => setTimeout(r, 1500));
+        for (let offset = 0; offset < leftover.length; offset += AUDIO_CHUNK_SIZE) {
+          if (abortRef.current) break;
+          currentIndex = await downloadAudioBatch(
+            leftover.slice(offset, offset + AUDIO_CHUNK_SIZE),
+            currentIndex,
+            (downloadedCount) => {
+              publishProgress({ phase: "audio", current: Math.min(total, downloadedCount), total, currentWord: "", stage: "individual", overallProgress: total > 0 ? Math.min(1, downloadedCount / total) : 0 });
+            },
+            abortRef
+          );
+          await saveAudioIndex(currentIndex);
+          audioIndexRef.current = new Set(currentIndex);
+          setAudioIndex(new Set(currentIndex));
+        }
+      }
+
       const remaining = allAudio.filter((entry) => !currentIndex.has(audioIdFor(entry)));
       await savePendingQueue(remaining.map(audioIdFor));
 
