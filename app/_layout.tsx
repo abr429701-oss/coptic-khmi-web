@@ -87,6 +87,7 @@ import { SplashProvider, useSplash } from "@/contexts/SplashContext";
 import { SplashAnimation } from "@/components/SplashAnimation";
 import { StorageProvider } from "@/contexts/StorageContext";
 import { AdminProvider } from "@/contexts/AdminContext";
+import { OfflineDictionaryProvider } from "@/contexts/OfflineDictionaryContext";
 import { useUserTracking } from "@/hooks/useUserTracking";
 import { useExpoPushNotifications } from "@/hooks/useExpoPushNotifications";
 import { NotificationModal } from "@/components/NotificationModal";
@@ -405,9 +406,11 @@ export default function RootLayout() {
                   <HistoryProvider>
                     <StorageProvider>
                       <ErrorBoundary>
+                        <OfflineDictionaryProvider>
                         <Suspense fallback={<View style={{ flex: 1, backgroundColor: '#000' }} />}>
                           <AppContent />
                         </Suspense>
+                        </OfflineDictionaryProvider>
                       </ErrorBoundary>
                     </StorageProvider>
                   </HistoryProvider>
