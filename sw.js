@@ -1,7 +1,7 @@
 // Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v6';
-const RUNTIME = 'khmi-runtime-v5';
+const VERSION = 'khmi-shell-v7';
+const RUNTIME = 'khmi-runtime-v6';
 const PRECACHE = [
   "/coptic-khmi-web/",
   "/coptic-khmi-web/index.html",
@@ -11,7 +11,7 @@ const PRECACHE = [
   "/coptic-khmi-web/icons/icon-512.png",
   "/coptic-khmi-web/icons/apple-touch-icon.png",
   "/coptic-khmi-web/_expo/static/js/web/empty-module-7a3b6269d1c51711b9094d27eccde87e.js",
-  "/coptic-khmi-web/_expo/static/js/web/entry-f0284a271f697962c110f443e76c6648.js",
+  "/coptic-khmi-web/_expo/static/js/web/entry-24ad38571ef37a2814a63007f461bd7f.js",
   "/coptic-khmi-web/_expo/static/js/web/html2canvas-30b050f4a340d66913c2dfae23eb6062.js",
   "/coptic-khmi-web/_expo/static/js/web/index-a8919f4de5561351e423e09f14a8f2a3.js",
   "/coptic-khmi-web/_expo/static/js/web/jspdf.es-ada834883065b4feb280a012ed85a8c7.js",
@@ -78,8 +78,12 @@ const PRECACHE = [
 ];
 
 self.addEventListener('install', (event) => {
+  // Cache each entry individually: a single failed asset must never fail the whole
+  // install, otherwise a flaky connection keeps the old SW (and old bundle) forever.
   event.waitUntil(
-    caches.open(VERSION).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+    caches.open(VERSION)
+      .then((cache) => Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => undefined))))
+      .then(() => self.skipWaiting())
   );
 });
 
