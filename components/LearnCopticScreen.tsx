@@ -403,6 +403,8 @@ export function LearnCopticScreen() {
   const [certModalVisible, setCertModalVisible] = useState(false);
   const [certSearchCode, setCertSearchCode] = useState("");
   const [isSearchingCert, setIsSearchingCert] = useState(false);
+  // منفصل عن isSearchingCert: تحميل صورة الشهادة لا يلغي عرض نتيجة البحث (إصلاح اهتزاز الشاشة على الآيفون)
+  const [isCertImgLoading, setIsCertImgLoading] = useState(false);
   const [foundCert, setFoundCert] = useState<{ url: string; id: string; isLocal?: boolean; localPath?: string; localImgPath?: string; name?: string; statusMessage?: string } | null>(null);
   const [isDownloadingCert, setIsDownloadingCert] = useState(false);
   const [reviewModalVisible, setReviewModalVisible] = useState(false);
@@ -596,6 +598,7 @@ export function LearnCopticScreen() {
     const cacheKey = `@cached_cert_mapping_v1_lvl_${level}`;
 
     setIsSearchingCert(true);
+    setIsCertImgLoading(false);
     setFoundCert(null);
     // منح الواجهة فرصة للمسح قبل عرض أي نتيجة جديدة
     await new Promise(r => setTimeout(r, 10));
@@ -4753,7 +4756,7 @@ export function LearnCopticScreen() {
                           justifyContent: 'center',
                           alignItems: 'center'
                         }}>
-                          {isSearchingCert && (
+                          {isCertImgLoading && (
                             <ActivityIndicator size="large" color="#C8A951" style={{ position: 'absolute' }} />
                           )}
                           <TouchableOpacity
@@ -4765,13 +4768,13 @@ export function LearnCopticScreen() {
                               source={{ uri: foundCert.localImgPath ? (foundCert.localImgPath.startsWith('file://') ? foundCert.localImgPath : `file://${foundCert.localImgPath}`) : `https://docs.google.com/presentation/d/${foundCert.id}/export/png?size=1000` }}
                               style={{ width: '100%', height: '100%' }}
                               resizeMode="stretch"
-                              onLoadStart={() => setIsSearchingCert(true)}
-                              onLoadEnd={() => setIsSearchingCert(false)}
+                              onLoadStart={() => setIsCertImgLoading(true)}
+                              onLoadEnd={() => setIsCertImgLoading(false)}
                               onError={() => {
-                                setIsSearchingCert(false);
+                                setIsCertImgLoading(false);
                               }}
                             />
-                            {!foundCert.localImgPath && !isSearchingCert && (
+                            {!foundCert.localImgPath && isCertImgLoading && (
                               <ActivityIndicator size="small" color="#C8A951" style={{ position: 'absolute' }} />
                             )}
                           </TouchableOpacity>
