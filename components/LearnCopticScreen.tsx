@@ -405,6 +405,8 @@ export function LearnCopticScreen() {
   const [isSearchingCert, setIsSearchingCert] = useState(false);
   // منفصل عن isSearchingCert: تحميل صورة الشهادة لا يلغي عرض نتيجة البحث (إصلاح اهتزاز الشاشة على الآيفون)
   const [isCertImgLoading, setIsCertImgLoading] = useState(false);
+  // بدائل رابط صورة الشهادة على الويب لو رابط جوجل الأساسي فشل (export → thumbnail → lh3)
+  const [certImgErrCount, setCertImgErrCount] = useState(0);
   const [foundCert, setFoundCert] = useState<{ url: string; id: string; isLocal?: boolean; localPath?: string; localImgPath?: string; name?: string; statusMessage?: string } | null>(null);
   const [isDownloadingCert, setIsDownloadingCert] = useState(false);
   const [reviewModalVisible, setReviewModalVisible] = useState(false);
@@ -599,6 +601,7 @@ export function LearnCopticScreen() {
 
     setIsSearchingCert(true);
     setIsCertImgLoading(false);
+    setCertImgErrCount(0);
     setFoundCert(null);
     // منح الواجهة فرصة للمسح قبل عرض أي نتيجة جديدة
     await new Promise(r => setTimeout(r, 10));
@@ -4694,7 +4697,7 @@ export function LearnCopticScreen() {
       <Modal visible={certModalVisible} animationType="slide" transparent onRequestClose={() => setCertModalVisible(false)}>
         <View style={{ flex: 1 }}>
           <View style={styles.premiumModalOverlay}>
-            <Animated.View entering={FadeInDown.duration(400)} style={[styles.resultCard, { width: "90%", backgroundColor: isDark ? "#1E1E1E" : "#FFF" }]}>
+            <Animated.View entering={isWeb ? undefined : FadeInDown.duration(400)} style={[styles.resultCard, { width: "90%", backgroundColor: isDark ? "#1E1E1E" : "#FFF" }]}>
 
 
 
@@ -4725,7 +4728,7 @@ export function LearnCopticScreen() {
                 </TouchableOpacity>
 
                 {foundCert && !isSearchingCert && (
-                  <Animated.View key={`res_${certSearchCode}`} entering={FadeInUp} style={{ marginTop: 25, alignItems: 'center', width: '100%' }}>
+                  <Animated.View key={`res_${certSearchCode}`} entering={isWeb ? undefined : FadeInUp} style={{ marginTop: 25, alignItems: 'center', width: '100%' }}>
 
 
                     {foundCert.statusMessage ? (
@@ -4765,13 +4768,18 @@ export function LearnCopticScreen() {
                             onLongPress={() => foundCert.url && WebBrowser.openBrowserAsync(foundCert.url)}
                           >
                             <Image
-                              source={{ uri: foundCert.localImgPath ? (foundCert.localImgPath.startsWith('file://') ? foundCert.localImgPath : `file://${foundCert.localImgPath}`) : `https://docs.google.com/presentation/d/${foundCert.id}/export/png?size=1000` }}
+                              source={{ uri: foundCert.localImgPath ? (foundCert.localImgPath.startsWith('file://') ? foundCert.localImgPath : `file://${foundCert.localImgPath}`) : [
+                                `https://docs.google.com/presentation/d/${foundCert.id}/export/png?size=1000`,
+                                `https://docs.google.com/presentation/d/${foundCert.id}/thumbnail/get?w=1000`,
+                                `https://lh3.googleusercontent.com/d/${foundCert.id}=w1000`
+                              ][Math.min(certImgErrCount, 2)] }}
                               style={{ width: '100%', height: '100%' }}
                               resizeMode="stretch"
                               onLoadStart={() => setIsCertImgLoading(true)}
                               onLoadEnd={() => setIsCertImgLoading(false)}
                               onError={() => {
                                 setIsCertImgLoading(false);
+                                setCertImgErrCount(c => Math.min(c + 1, 2));
                               }}
                             />
                             {!foundCert.localImgPath && isCertImgLoading && (
@@ -4798,6 +4806,9 @@ export function LearnCopticScreen() {
                 <TouchableOpacity style={{ marginTop: 15, alignItems: "center" }} onPress={() => { setCertModalVisible(false); setFoundCert(null); }}>
                   <Text style={{ fontFamily: "Cairo_700Bold", color: "#999", fontSize: 16 }}>إغلاق</Text>
                 </TouchableOpacity>
+                {isWeb && typeof window !== "undefined" && (window as any).__KHMI_BUILD__ ? (
+                  <Text style={{ marginTop: 8, fontSize: 9, color: "#666", textAlign: "center" }}>{String((window as any).__KHMI_BUILD__)}</Text>
+                ) : null}
               </View>
             </Animated.View>
           </View>

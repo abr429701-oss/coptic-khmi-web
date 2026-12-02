@@ -39,13 +39,17 @@ console.log('offline-manifest: ' + precache.length + ' shell + ' + bibleFiles.le
 
 const sw = `// Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v6';
-const RUNTIME = 'khmi-runtime-v5';
+const VERSION = 'khmi-shell-v7';
+const RUNTIME = 'khmi-runtime-v6';
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 
 self.addEventListener('install', (event) => {
+  // Cache each entry individually: a single failed asset must never fail the whole
+  // install, otherwise a flaky connection keeps the old SW (and old bundle) forever.
   event.waitUntil(
-    caches.open(VERSION).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+    caches.open(VERSION)
+      .then((cache) => Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => undefined))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -169,8 +173,15 @@ const reg = `
       // A page that is not yet controlled is on first install: its first controllerchange is
       // the initial claim, not an update. Only prompt when the page was already controlled.
       var wasControlled = !!navigator.serviceWorker.controller;
+      var loadedAt = Date.now();
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         if (!wasControlled) { wasControlled = true; return; }
+        // Fresh launch: reload immediately so a reopened app self-heals onto the new bundle.
+        if (Date.now() - loadedAt < 15000 && !sessionStorage.getItem(RELOAD_FLAG)) {
+          try { sessionStorage.setItem(RELOAD_FLAG, '1'); } catch (e) {}
+          location.reload();
+          return;
+        }
         showUpdateToast();
       });
       navigator.serviceWorker.register('${BASE}/sw.js', { scope: '${BASE}/' }).then(function (registration) {
