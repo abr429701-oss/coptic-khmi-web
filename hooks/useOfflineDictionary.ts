@@ -15,6 +15,7 @@ import {
   loadEntries,
   saveEntries,
   loadAudioIndex,
+  reconcileAudioIndex,
   saveAudioIndex,
   markSetupDone,
   getLastSync,
@@ -413,7 +414,7 @@ export function useOfflineDictionary(): OfflineDictionary {
       const [localEntries, lastSyncDate, localAudioIndex, pendingIds, wasPaused, hasArchiveProgress] = await Promise.all([
         loadEntries(),
         getLastSync(),
-        loadAudioIndex(),
+        reconcileAudioIndex(),
         loadPendingQueue(),
         getAudioDownloadPaused(),
         hasAudioArchiveToResume(),
@@ -561,7 +562,7 @@ export function useOfflineDictionary(): OfflineDictionary {
       const allAudio = uniqueAudioEntries(entriesRef.current);
       const allAudioIds = new Set(allAudio.map(audioIdFor));
       let currentIndex = new Set(
-        [...await loadAudioIndex()].filter((id) => allAudioIds.has(id))
+        [...await reconcileAudioIndex()].filter((id) => allAudioIds.has(id))
       );
       await saveAudioIndex(currentIndex);
       const missing = allAudio.filter((entry) => !currentIndex.has(audioIdFor(entry)));

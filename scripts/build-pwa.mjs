@@ -39,8 +39,8 @@ console.log('offline-manifest: ' + precache.length + ' shell + ' + bibleFiles.le
 
 const sw = `// Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v11';
-const RUNTIME = 'khmi-runtime-v10';
+const VERSION = 'khmi-shell-v13';
+const RUNTIME = 'khmi-runtime-v12';
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 
 self.addEventListener('install', (event) => {
@@ -160,6 +160,7 @@ const reg = `
       reopen.style.cssText = 'background:#8B0000;color:#fff;border:none;border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer;';
       reopen.onclick = function () {
         try { sessionStorage.setItem(RELOAD_FLAG, '1'); } catch (e) {}
+        try { localStorage.setItem('khmi-updated-notice', '1'); } catch (e) {}
         location.reload();
       };
       var later = document.createElement('button');
@@ -169,10 +170,21 @@ const reg = `
       t.appendChild(msg); t.appendChild(reopen); t.appendChild(later);
       document.body.appendChild(t);
     }
+    function showUpdatedNotice() {
+      try { if (!localStorage.getItem('khmi-updated-notice')) return; localStorage.removeItem('khmi-updated-notice'); } catch (e) { return; }
+      var n = document.createElement('div');
+      n.dir = 'rtl';
+      n.style.cssText = 'position:fixed;left:16px;right:16px;bottom:24px;z-index:99999;background:#1f5f2e;color:#fff;border-radius:14px;padding:14px 16px;text-align:center;font-size:15px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.5);font-family:inherit;';
+      n.textContent = 'تم تحديث التطبيق إلى أحدث إصدار ✓';
+      document.body.appendChild(n);
+      setTimeout(function () { n.remove(); }, 6000);
+    }
+    function markUpdated() { try { localStorage.setItem('khmi-updated-notice', '1'); } catch (e) {} }
     window.addEventListener('load', function () {
       // Clear the loop guard AFTER the fresh page is up: if this load came from the user's
       // tap, the new bundle is already running, so future real updates may prompt again.
       try { sessionStorage.removeItem(RELOAD_FLAG); } catch (e) {}
+      setTimeout(showUpdatedNotice, 1500);
       // A page that is not yet controlled is on first install: its first controllerchange is
       // the initial claim, not an update. Only prompt when the page was already controlled.
       var wasControlled = !!navigator.serviceWorker.controller;
@@ -182,6 +194,7 @@ const reg = `
         // Fresh launch: reload immediately so a reopened app self-heals onto the new bundle.
         if (Date.now() - loadedAt < 15000 && !sessionStorage.getItem(RELOAD_FLAG)) {
           try { sessionStorage.setItem(RELOAD_FLAG, '1'); } catch (e) {}
+          markUpdated();
           location.reload();
           return;
         }
@@ -199,7 +212,7 @@ const reg = `
                 var last = ''; try { last = sessionStorage.getItem(VER_FLAG) || ''; } catch (e) {}
                 if (last === v.build) { showUpdateToast(); return; } // already reloaded for this build once
                 try { sessionStorage.setItem(VER_FLAG, v.build); } catch (e) {}
-                if (document.hidden || Date.now() - loadedAt < 20000) location.reload(); else showUpdateToast();
+                if (document.hidden || Date.now() - loadedAt < 20000) { markUpdated(); location.reload(); } else showUpdateToast();
               });
             }
           }).catch(function () {});

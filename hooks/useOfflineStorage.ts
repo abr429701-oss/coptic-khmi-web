@@ -110,6 +110,48 @@ export async function loadAudioIndex(): Promise<Set<string>> {
   }
 }
 
+/**
+ * Rebuild the "already downloaded" set from what is physically on the device, merged with the
+ * stored index. Survives app updates, cache-name changes and a lost/outdated index, so a
+ * partly finished download (e.g. 50%) resumes instead of restarting from zero.
+ */
+export async function reconcileAudioIndex(): Promise<Set<string>> {
+  const index = await loadAudioIndex();
+  const before = index.size;
+  try {
+    if (Platform.OS === "web") {
+      if (typeof window !== "undefined" && "caches" in window) {
+        const names = (await caches.keys()).filter((n) => n.startsWith("coptic-audio"));
+        const current = await caches.open(AUDIO_CACHE_NAME);
+        for (const name of names) {
+          const cache = name === AUDIO_CACHE_NAME ? current : await caches.open(name);
+          const requests = await cache.keys();
+          for (const req of requests) {
+            const last = decodeURIComponent(new URL(req.url).pathname.split("/").pop() || "");
+            if (!last.startsWith("audio-")) continue;
+            const id = last.slice("audio-".length);
+            if (!id) continue;
+            index.add(id);
+            if (name !== AUDIO_CACHE_NAME && !(await current.match(`audio-${id}`))) {
+              const hit = await cache.match(req);
+              if (hit) await current.put(`audio-${id}`, hit.clone());
+            }
+          }
+        }
+      }
+    } else {
+      const names = await FileSystem.readDirectoryAsync(AUDIO_DIR).catch(() => [] as string[]);
+      for (const name of names) {
+        if (name.endsWith(".mp3") && !name.includes(".archive-tmp")) index.add(name.slice(0, -4));
+      }
+    }
+  } catch {
+    // reconciliation is best effort; the stored index still works
+  }
+  if (index.size !== before) await saveAudioIndex(index).catch(() => undefined);
+  return index;
+}
+
 export async function saveAudioIndex(index: Set<string>): Promise<void> {
   await AsyncStorage.setItem(KEYS.AUDIO_INDEX, JSON.stringify([...index]));
 }
