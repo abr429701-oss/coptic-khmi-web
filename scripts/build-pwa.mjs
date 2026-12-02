@@ -39,8 +39,8 @@ console.log('offline-manifest: ' + precache.length + ' shell + ' + bibleFiles.le
 
 const sw = `// Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v10';
-const RUNTIME = 'khmi-runtime-v9';
+const VERSION = 'khmi-shell-v11';
+const RUNTIME = 'khmi-runtime-v10';
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 
 self.addEventListener('install', (event) => {
@@ -69,7 +69,7 @@ self.addEventListener('fetch', (event) => {
   // SPA navigation: serve the cached shell when offline or always (app-style).
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).then((res) => {
+      fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then((res) => {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put('${BASE}/index.html', copy));
         return res;
@@ -187,8 +187,24 @@ const reg = `
         }
         showUpdateToast();
       });
-      navigator.serviceWorker.register('${BASE}/sw.js', { scope: '${BASE}/' }).then(function (registration) {
-        var check = function () { registration.update().catch(function () {}); };
+      navigator.serviceWorker.register('${BASE}/sw.js', { scope: '${BASE}/', updateViaCache: 'none' }).then(function (registration) {
+        var VER_FLAG = 'khmi-ver-reload';
+        var check = function () {
+          registration.update().catch(function () {});
+          // Out-of-band version probe (HTTP-cache proof): a resumed standalone app never
+          // navigates, so compare the running build with the deployed one explicitly.
+          fetch('${BASE}/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) {
+            if (v && v.build && v.build !== window.__KHMI_BUILD__) {
+              Promise.race([registration.update().catch(function () {}), new Promise(function (r) { setTimeout(r, 4000); })]).then(function () {
+                var last = ''; try { last = sessionStorage.getItem(VER_FLAG) || ''; } catch (e) {}
+                if (last === v.build) { showUpdateToast(); return; } // already reloaded for this build once
+                try { sessionStorage.setItem(VER_FLAG, v.build); } catch (e) {}
+                if (document.hidden || Date.now() - loadedAt < 20000) location.reload(); else showUpdateToast();
+              });
+            }
+          }).catch(function () {});
+        };
+        check();
         document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
         setInterval(check, 5 * 60 * 1000);
       }).catch(function () {});
@@ -197,6 +213,7 @@ const reg = `
 </script>
 </body>`;
 html = html.replace('</body>', reg);
+fs.writeFileSync(path.join(DIST, 'version.json'), JSON.stringify({ build: BUILD_STAMP }));
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 fs.writeFileSync(path.join(DIST, '404.html'), html); // Pages SPA fallback
 fs.writeFileSync(path.join(DIST, '.nojekyll'), ''); // Pages must serve _expo/* as-is
