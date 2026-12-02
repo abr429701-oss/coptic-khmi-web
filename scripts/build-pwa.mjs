@@ -20,7 +20,7 @@ const walk = (dir, out = []) => {
 const shellFiles = walk(DIST)
   .filter(f => /_expo[\/\\]static[\/\\]js[\/\\].*\.js$/.test(f) || /favicon\.ico$/.test(f) || /\.(ttf|otf)$/.test(f))
   .map(f => BASE + '/' + f.split(path.sep).join('/').replace(/^dist\//, ''));
-const precache = ['/', '/index.html', '/manifest.json', '/offline-manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', ...shellFiles]
+const precache = ['/', '/index.html', '/manifest.json', '/offline-manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/apple-touch-icon.png', '/icons/apple-touch-icon-180.png', ...shellFiles]
   .map(u => u === '/' ? BASE + '/' : (u.startsWith(BASE) ? u : BASE + u));
 // Offline manifest the in-app badge verifies against Cache Storage: "ready" only when
 // every shell, font and dictionary-carrying bundle is durably cached on the device.
@@ -39,8 +39,8 @@ console.log('offline-manifest: ' + precache.length + ' shell + ' + bibleFiles.le
 
 const sw = `// Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v9';
-const RUNTIME = 'khmi-runtime-v8';
+const VERSION = 'khmi-shell-v10';
+const RUNTIME = 'khmi-runtime-v9';
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 
 self.addEventListener('install', (event) => {
@@ -134,6 +134,9 @@ const headAdd = `
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ⲭⲏⲙⲓ" />
   <link rel="apple-touch-icon" href="${BASE}/icons/apple-touch-icon.png" />`;
+const iconTags = [180,167,152,120].map(n => `<link rel="apple-touch-icon" sizes="${n}x${n}" href="${BASE}/icons/apple-touch-icon-${n}.png" />`).join('\n  ') + `\n  <link rel="apple-touch-icon" href="${BASE}/apple-touch-icon.png" />`;
+html = html.replace('<head>', '<head>\n  ' + iconTags);
+html = html.replace('<link rel="apple-touch-icon" href="' + BASE + '/icons/apple-touch-icon.png" />', '');
 html = html.replace('</head>', headAdd + '\n</head>');
 const BUILD_STAMP = new Date().toISOString();
 const reg = `
