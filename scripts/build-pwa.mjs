@@ -39,7 +39,7 @@ console.log('offline-manifest: ' + precache.length + ' shell + ' + bibleFiles.le
 
 const sw = `// Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v14';
+const VERSION = 'khmi-shell-v15';
 const RUNTIME = 'khmi-runtime-v12';
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 
@@ -145,7 +145,14 @@ const reg = `
   (function () {
     if (!('serviceWorker' in navigator)) return;
     var RELOAD_FLAG = 'khmi-sw-reload';
+    var ACK_KEY = 'khmi-build-ack';
+    // The newest deployed build the user has already been told about / accepted. Stored in
+    // localStorage (survives closing the app), so one real update prompts exactly once.
+    function getAck() { try { return localStorage.getItem(ACK_KEY) || ''; } catch (e) { return ''; } }
+    function setAck(b) { try { if (b) localStorage.setItem(ACK_KEY, b); } catch (e) {} }
+    var knownBuild = window.__KHMI_BUILD__;
     function showUpdateToast() {
+      if (knownBuild && getAck() === knownBuild) return; // already prompted for this build
       if (sessionStorage.getItem(RELOAD_FLAG)) return; // loop guard: we just reloaded for this update
       if (document.getElementById('khmi-update-toast')) return;
       var t = document.createElement('div');
@@ -159,6 +166,7 @@ const reg = `
       reopen.textContent = 'إعادة الفتح';
       reopen.style.cssText = 'background:#8B0000;color:#fff;border:none;border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer;';
       reopen.onclick = function () {
+        setAck(knownBuild);
         try { sessionStorage.setItem(RELOAD_FLAG, '1'); } catch (e) {}
         try { localStorage.setItem('khmi-updated-notice', '1'); } catch (e) {}
         location.reload();
@@ -166,7 +174,7 @@ const reg = `
       var later = document.createElement('button');
       later.textContent = 'لاحقًا';
       later.style.cssText = 'background:transparent;color:#ccc;border:1px solid #555;border-radius:10px;padding:9px 12px;font-size:14px;cursor:pointer;';
-      later.onclick = function () { t.remove(); };
+      later.onclick = function () { setAck(knownBuild); t.remove(); };
       t.appendChild(msg); t.appendChild(reopen); t.appendChild(later);
       document.body.appendChild(t);
     }
@@ -198,7 +206,11 @@ const reg = `
           location.reload();
           return;
         }
-        showUpdateToast();
+        fetch('${BASE}/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) {
+          if (v && v.build && v.build === window.__KHMI_BUILD__) return; // already running the deployed build: nothing new
+          knownBuild = (v && v.build) || knownBuild;
+          showUpdateToast();
+        }).catch(function () {});
       });
       navigator.serviceWorker.register('${BASE}/sw.js', { scope: '${BASE}/', updateViaCache: 'none' }).then(function (registration) {
         var VER_FLAG = 'khmi-ver-reload';
@@ -207,10 +219,12 @@ const reg = `
           // Out-of-band version probe (HTTP-cache proof): a resumed standalone app never
           // navigates, so compare the running build with the deployed one explicitly.
           fetch('${BASE}/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) {
-            if (v && v.build && v.build !== window.__KHMI_BUILD__) {
+            if (v && v.build && v.build !== window.__KHMI_BUILD__ && v.build !== getAck()) {
+              knownBuild = v.build;
               Promise.race([registration.update().catch(function () {}), new Promise(function (r) { setTimeout(r, 4000); })]).then(function () {
                 var last = ''; try { last = sessionStorage.getItem(VER_FLAG) || ''; } catch (e) {}
-                if (last === v.build) { showUpdateToast(); return; } // already reloaded for this build once
+                if (last === v.build) { showUpdateToast(); return; }
+                if (!(document.hidden || Date.now() - loadedAt < 20000)) { /* toast path below acks on tap */ } else { setAck(v.build); } // already reloaded for this build once
                 try { sessionStorage.setItem(VER_FLAG, v.build); } catch (e) {}
                 if (document.hidden || Date.now() - loadedAt < 20000) { markUpdated(); location.reload(); } else showUpdateToast();
               });
