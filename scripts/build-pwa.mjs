@@ -39,8 +39,8 @@ console.log('offline-manifest: ' + precache.length + ' shell + ' + bibleFiles.le
 
 const sw = `// Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v4';
-const RUNTIME = 'khmi-runtime-v3';
+const VERSION = 'khmi-shell-v6';
+const RUNTIME = 'khmi-runtime-v5';
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 
 self.addEventListener('install', (event) => {
