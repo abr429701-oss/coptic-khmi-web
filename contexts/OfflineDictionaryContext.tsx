@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef } from "react";
 import { Platform, Text, View } from "react-native";
+import { useWebSafeArea } from "@/components/webSafeArea";
 import { useOfflineDictionary, type OfflineDictionary } from "@/hooks/useOfflineDictionary";
 
 const Ctx = createContext<OfflineDictionary | null>(null);
@@ -8,6 +9,7 @@ const Ctx = createContext<OfflineDictionary | null>(null);
 // so it keeps running whichever screen is open instead of being tied to the home screen.
 export function OfflineDictionaryProvider({ children }: { children: React.ReactNode }) {
   const value = useOfflineDictionary();
+  const insets = useWebSafeArea();
   const active = value.downloadProgress.phase === "audio";
   const lockRef = useRef<any>(null);
 
@@ -46,7 +48,7 @@ export function OfflineDictionaryProvider({ children }: { children: React.ReactN
       {active && p.total > 0 && (
         <View
           pointerEvents="none"
-          style={{ position: "absolute", top: 6, left: 0, right: 0, alignItems: "center", zIndex: 99998 }}
+          style={{ position: "absolute", top: insets.top + 2, left: 0, right: 0, alignItems: "center", zIndex: 99998 }}
         >
           <View style={{ backgroundColor: "rgba(139,0,0,0.92)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 }}>
             <Text style={{ color: "#fff", fontSize: 12 }}>

@@ -34,6 +34,7 @@ if (typeof document !== "undefined") {
   setInterval(fixInputs, 250);
   document.addEventListener("input", fixInputs, true);
 }
+import NetInfo from "@react-native-community/netinfo";
 import { initAllBackgroundTasks } from "@/hooks/backgroundTasks";
 import { registerAudioBackgroundTask } from "@/hooks/audioBackgroundTask";
 
@@ -76,6 +77,15 @@ if (TextInput.defaultProps == null) TextInput.defaultProps = {};
 TextInput.defaultProps.allowFontScaling = false;
 // @ts-ignore
 TextInput.defaultProps.maxFontSizeMultiplier = 1;
+
+// Web: NetInfo's default reachability probe is "/" of the host, which is a 404 on GitHub Pages
+// (the app lives under /coptic-khmi-web/), so the app believed it had no internet.
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  try {
+    const base = (window as any).__KHMI_BASE__ || "";
+    NetInfo.configure({ reachabilityUrl: `${base}/version.json`, reachabilityMethod: "HEAD", reachabilityTest: async (r: Response) => r.status >= 200 && r.status < 400, reachabilityShortTimeout: 5000, reachabilityLongTimeout: 60000, reachabilityRequestTimeout: 15000 } as any);
+  } catch { /* ignore */ }
+}
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/contexts/ThemeContext";
