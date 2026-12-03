@@ -619,6 +619,13 @@ export function useWebDailyCard(): { card: WebDailyCardData | null; dismiss: () 
   const dismiss = useCallback(() => {
     setQueue((q) => { if (q[0]) markShown(q[0].key); return q.slice(1); });
   }, [markShown]);
+  // Once a card has been on screen for 15 s it counts as seen, so it does not come back on every reopen.
+  const cardKey = card?.key;
+  useEffect(() => {
+    if (!cardKey) return;
+    const t = setTimeout(() => markShown(cardKey), 15000);
+    return () => clearTimeout(t);
+  }, [cardKey, markShown]);
   const open = useCallback((_entry: DictionaryEntry | null) => dismiss(), [dismiss]);
   const findEntry = useCallback(async (id: string) => {
     const entries = (await loadDailyWordEntries()) || BUNDLED_DICTIONARY_SEED;
