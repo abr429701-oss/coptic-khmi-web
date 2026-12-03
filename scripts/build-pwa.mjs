@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const DIST = 'dist';
+const DIST = process.env.DIST || 'dist';
 const BASE = '/coptic-khmi-web';
 
 const walk = (dir, out = []) => {
@@ -39,7 +39,7 @@ console.log('offline-manifest: ' + precache.length + ' shell + ' + bibleFiles.le
 
 const sw = `// Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v17';
+const VERSION = 'khmi-shell-v18';
 const RUNTIME = 'khmi-runtime-v12';
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 
@@ -56,7 +56,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((k) => ![VERSION, RUNTIME].includes(k) && !k.startsWith('coptic-audio')).map((k) => caches.delete(k))
+      keys.filter((k) => ![VERSION, RUNTIME].includes(k) && !k.startsWith('coptic-audio') && !k.startsWith('khmi-data')).map((k) => caches.delete(k))
     )).then(() => self.clients.claim())
   );
 });

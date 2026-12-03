@@ -1,11 +1,11 @@
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logActivity } from '@/hooks/useUserTracking';
 import { useLang, translateTerm, type Lang } from '@/contexts/LanguageContext';
 import { useSplash } from '@/contexts/SplashContext';
-import type { DictionaryEntry } from './useDictionary';
+import { BUNDLED_DICTIONARY_SEED, type DictionaryEntry } from './useDictionary';
 import { loadEntries } from './useOfflineStorage';
 import { buildDateInfo, gregorianToCoptic } from '@/lib/coptic-calendar';
 import { useAppConfig } from '@/contexts/AppConfigContext';
@@ -521,4 +521,108 @@ export function useDailyWord(onSelectEntry?: (entry: DictionaryEntry) => void) {
       return () => clearTimeout(timer);
     }
   }, [lang, splashDone, scheduleDailyWords, scheduleSignature]);
+}
+
+// ─── Web / iPhone (home-screen app): no local scheduled notifications exist, so the same
+// content (daily word, Coptic month/New Year, Gregorian New Year) is shown as an in-app card
+// when the app opens, fully offline, once per day per item. ───────────────────────────────
+export interface WebDailyCardData {
+  key: string;
+  title: string;
+  body: string;
+  entryId?: string;
+  emoji?: string;
+}
+
+const WEB_SHOWN_KEY = '@webdaily/shown_v1';
+
+function dayKey(d: Date): string {
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function hashString(value: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i += 1) { h ^= value.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+export function useWebDailyCard(): { card: WebDailyCardData | null; dismiss: () => void; open: (entry: DictionaryEntry | null) => void; findEntry: (id: string) => Promise<DictionaryEntry | null> } {
+  const { lang, t } = useLang();
+  const { splashDone } = useSplash();
+  const [queue, setQueue] = useState<WebDailyCardData[]>([]);
+  const startedRef = useRef(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !splashDone || startedRef.current) return;
+    startedRef.current = true;
+    const timer = setTimeout(async () => {
+      try {
+        const now = new Date();
+        const today = dayKey(now);
+        let shown: string[] = [];
+        try { shown = JSON.parse((await AsyncStorage.getItem(WEB_SHOWN_KEY)) || '[]'); } catch { shown = []; }
+        const cards: WebDailyCardData[] = [];
+
+        // Gregorian New Year (1 January)
+        if (now.getMonth() === 0 && now.getDate() === 1) {
+          cards.push({ key: `gny-${now.getFullYear()}`, title: GREGORIAN_NEW_YEAR_NOTIFICATION_TITLE[lang], body: buildGregorianNewYearNotificationBody(now.getFullYear(), lang) });
+        }
+        // Coptic month start / Coptic New Year
+        const noon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+        const dateInfo = buildDateInfo(noon, lang);
+        if (dateInfo.copticDay === 1) {
+          const copticDate = gregorianToCoptic(noon.getFullYear(), noon.getMonth() + 1, noon.getDate(), lang);
+          const isNewYear = copticDate.month === 1;
+          cards.push({
+            key: `cm-${today}`,
+            title: isNewYear ? COPTIC_NEW_YEAR_NOTIFICATION_TITLE[lang] : COPTIC_MONTH_NOTIFICATION_TITLE[lang],
+            body: buildCopticMonthNotificationBody(dateInfo, lang, isNewYear),
+          });
+        }
+        // Word of the day: same word all day, different each day (stable offline)
+        const entries = (await loadDailyWordEntries()) || BUNDLED_DICTIONARY_SEED;
+        if (entries?.length) {
+          const candidates = entries.filter((e) => e.coptic && e.arabic);
+          const pool = candidates.length ? candidates : entries;
+          const entry = pool[hashString(today) % pool.length];
+          let meaning = entry.arabic || '';
+          if (lang === 'en') meaning = entry.english || entry.arabic || '';
+          else if (lang === 'fr') meaning = entry.french || entry.arabic || '';
+          else if (lang === 'de') meaning = entry.german || entry.arabic || '';
+          const firstMeaning = meaning.split(/[،,;\/\n]/)[0].trim();
+          const origin = translateTerm(entry.origin, lang);
+          const translatedType = translateTerm(entry.wordType || entry.gender, lang);
+          let body = `${t.notification.labels.word}: ${entry.coptic}\n${t.notification.labels.meaning}: ${firstMeaning}`;
+          if (translatedType) body += `\n${t.notification.labels.type}: ${translatedType}`;
+          if (origin) body += `\n${t.notification.labels.origin}: ${origin}`;
+          cards.push({ key: `word-${today}`, title: t.notification.dailyWord, body, entryId: entry.id });
+        }
+        const fresh = cards.filter((c) => !shown.includes(c.key));
+        if (fresh.length) setQueue(fresh);
+      } catch (e) {
+        console.warn('Web daily card failed:', e);
+      }
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [splashDone, lang, t]);
+
+  const markShown = useCallback((key: string) => {
+    AsyncStorage.getItem(WEB_SHOWN_KEY).then((raw) => {
+      let shown: string[] = [];
+      try { shown = JSON.parse(raw || '[]'); } catch { shown = []; }
+      shown = [...shown.filter((k) => k !== key), key].slice(-60);
+      return AsyncStorage.setItem(WEB_SHOWN_KEY, JSON.stringify(shown));
+    }).catch(() => undefined);
+  }, []);
+
+  const card = queue[0] ?? null;
+  const dismiss = useCallback(() => {
+    setQueue((q) => { if (q[0]) markShown(q[0].key); return q.slice(1); });
+  }, [markShown]);
+  const open = useCallback((_entry: DictionaryEntry | null) => dismiss(), [dismiss]);
+  const findEntry = useCallback(async (id: string) => {
+    const entries = (await loadDailyWordEntries()) || BUNDLED_DICTIONARY_SEED;
+    return entries?.find((e) => e.id === id) ?? null;
+  }, []);
+  return { card, dismiss, open, findEntry };
 }

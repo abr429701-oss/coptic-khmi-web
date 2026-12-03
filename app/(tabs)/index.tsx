@@ -42,7 +42,8 @@ import { useHistory } from "@/contexts/HistoryContext";
 import { useSplash } from "@/contexts/SplashContext";
 import AboutScreen from "./about";
 import { logActivity, backupUserData, logSearch } from "@/hooks/useUserTracking";
-import { useDailyWord } from "@/hooks/useDailyWord";
+import { useDailyWord, useWebDailyCard } from "@/hooks/useDailyWord";
+import { WebDailyCard } from "@/components/WebDailyCard";
 import { useAudioDownloadReminder } from "@/hooks/useAudioDownloadReminder";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 
@@ -736,6 +737,7 @@ export default function DictionaryScreen() {
 
 
   useDailyWord(setSelectedEntry);
+  const webDaily = useWebDailyCard();
   const copticKeyCounter = useRef(0);
   const [lastCopticKey, setLastCopticKey] = useState<{ key: string; id: number } | null>(null);
 
@@ -1381,6 +1383,15 @@ export default function DictionaryScreen() {
         downloadProgress={downloadProgress}
         onSync={sync}
         onDownloadAll={() => startDownload({ audioOnly: false })}
+      />
+      <WebDailyCard
+        card={webDaily.card}
+        onClose={webDaily.dismiss}
+        onOpen={() => {
+          const id = webDaily.card?.entryId;
+          webDaily.dismiss();
+          if (id) void webDaily.findEntry(id).then((entry) => { if (entry) setSelectedEntry(entry); });
+        }}
       />
 
 

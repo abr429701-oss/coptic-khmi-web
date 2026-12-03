@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Audio } from "expo-av";
+import { canPlayOggOpusNatively, decodeOggOpusToWavUrl } from "@/lib/oggOpusWeb";
 import * as Haptics from "expo-haptics";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { useLang } from "@/contexts/LanguageContext";
@@ -84,7 +85,14 @@ export function AudioPlayer({
     };
   }, [stopSelf]);
 
-  const playWeb = async (src: string) => {
+  const playWeb = async (srcIn: string) => {
+    let src = srcIn;
+    if (!canPlayOggOpusNatively()) {
+      // Old iPhone (iOS < 17.4): decode Ogg/Opus to WAV first.
+      src = await decodeOggOpusToWavUrl(srcIn);
+      if (blobUrlRef.current?.startsWith("blob:")) URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = src;
+    }
     const audio = new (window as any).Audio() as HTMLAudioElement;
     webAudioRef.current = audio;
     await new Promise<void>((resolve, reject) => {

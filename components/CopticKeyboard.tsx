@@ -39,7 +39,9 @@ const KeyboardKey = React.memo(({ ch, onPress, isShift, keyBg, keyText, borderCo
 
   return (
     <Pressable
-      onPressIn={() => onPress(ch)}
+      {...(Platform.OS === "web" ? { onPress: () => onPress(ch) } : { onPressIn: () => onPress(ch) })}
+      accessibilityRole="button"
+      accessibilityLabel={ch}
       style={({ pressed }) => [
         styles.key,
         {

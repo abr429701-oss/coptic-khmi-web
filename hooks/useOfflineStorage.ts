@@ -38,7 +38,31 @@ function getEntriesJsonPath(): string | null {
   return `${FileSystem.documentDirectory}${ENTRIES_JSON_FILENAME}`;
 }
 
+// Web: the 16k-word dictionary (~10 MB JSON) is far above the ~5 MB localStorage quota, so
+// saving it silently failed and every reopen fell back to the old bundled snapshot (wrong
+// totals such as 5,242 / 12,648, and offline use of stale data). Cache Storage has no such limit.
+const WEB_DATA_CACHE = "khmi-data-v1";
+const WEB_ENTRIES_KEY = "entries.json";
+function hasWebCache(): boolean {
+  return Platform.OS === "web" && typeof window !== "undefined" && "caches" in window;
+}
+async function loadEntriesWeb(): Promise<DictionaryEntry[] | null> {
+  try {
+    const cache = await caches.open(WEB_DATA_CACHE);
+    const hit = await cache.match(WEB_ENTRIES_KEY);
+    if (!hit) return null;
+    const parsed = await hit.json();
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadEntries(): Promise<DictionaryEntry[] | null> {
+  if (hasWebCache()) {
+    const web = await loadEntriesWeb();
+    if (web) return web;
+  }
   const filePath = getEntriesJsonPath();
   if (filePath) {
     try {
@@ -77,6 +101,13 @@ async function stringifyEntriesInChunks(entries: DictionaryEntry[], chunkSize = 
 
 export async function saveEntries(entries: DictionaryEntry[]): Promise<void> {
   const json = await stringifyEntriesInChunks(entries);
+  if (hasWebCache()) {
+    const cache = await caches.open(WEB_DATA_CACHE);
+    await cache.put(WEB_ENTRIES_KEY, new Response(json, { headers: { "content-type": "application/json" } }));
+    await AsyncStorage.removeItem(KEYS.ENTRIES).catch(() => undefined);
+    DeviceEventEmitter.emit("khmi_entries_saved");
+    return;
+  }
   const filePath = getEntriesJsonPath();
   if (filePath) {
     try {
@@ -93,6 +124,7 @@ export async function saveEntries(entries: DictionaryEntry[]): Promise<void> {
 }
 
 export async function clearEntries(): Promise<void> {
+  if (hasWebCache()) await caches.delete(WEB_DATA_CACHE).catch(() => undefined);
   await AsyncStorage.removeItem(KEYS.ENTRIES).catch(() => undefined);
   const filePath = getEntriesJsonPath();
   if (filePath) {
@@ -384,21 +416,43 @@ export async function downloadAndSaveAudio(
   }
 }
 
+const GH_RAW_AUDIO = "https://raw.githubusercontent.com/abr429701-oss/coptic-dictionary-bot/audio/";
+
+// A few file names contain an ASCII comma. GitHub raw sends them with an unquoted
+// Content-Disposition filename containing that comma, which Chromium-based browsers reject
+// (the fetch fails). The same bytes are served cleanly by these mirrors; links stay unchanged.
+function audioFallbackUrls(url: string): string[] {
+  if (!url.startsWith(GH_RAW_AUDIO)) return [];
+  const rest = url.slice(GH_RAW_AUDIO.length);
+  return [
+    `https://cdn.jsdelivr.net/gh/abr429701-oss/coptic-dictionary-bot@audio/${rest}`,
+    `https://api.github.com/repos/abr429701-oss/coptic-dictionary-bot/contents/${rest}?ref=audio`,
+  ];
+}
+
 async function _saveAudioWeb(entryId: string, url: string): Promise<boolean> {
   if (!("caches" in window)) return false;
+  if (await _saveAudioWebFrom(entryId, url)) return true;
+  for (const alt of audioFallbackUrls(url)) {
+    if (await _saveAudioWebFrom(entryId, alt, alt.includes("api.github.com"))) return true;
+  }
+  return false;
+}
+
+async function _saveAudioWebFrom(entryId: string, url: string, githubRaw = false): Promise<boolean> {
   // Every attempt has a hard timeout: a hung request on iOS WebKit used to occupy a
   // download worker forever, so the whole queue slowly stalled (e.g. at 41%).
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = setTimeout(() => controller?.abort(), 20_000);
     try {
-      const response = await fetch(url, { redirect: "follow", signal: controller?.signal });
+      const response = await fetch(url, githubRaw ? { redirect: "follow", signal: controller?.signal, headers: { Accept: "application/vnd.github.raw" } } : { redirect: "follow", signal: controller?.signal });
       if (response.ok) {
         const ct = response.headers.get("content-type") || "";
         if (ct.includes("text/html")) { clearTimeout(timer); return false; }
         const blob = await response.blob();
         const cache = await caches.open(AUDIO_CACHE_NAME);
-        await cache.put(`audio-${entryId}`, new Response(blob, { headers: { "content-type": ct || "audio/mpeg" } }));
+        await cache.put(`audio-${entryId}`, new Response(blob, { headers: { "content-type": githubRaw || !ct || ct.includes("octet") || ct.includes("github") ? "audio/ogg" : ct } }));
         clearTimeout(timer);
         return true;
       }

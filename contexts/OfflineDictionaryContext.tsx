@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef } from "react";
 import { Platform, Text, View } from "react-native";
+import { warmOggOpusDecoder } from "@/lib/oggOpusWeb";
 import { useWebSafeArea } from "@/components/webSafeArea";
 import { useOfflineDictionary, type OfflineDictionary } from "@/hooks/useOfflineDictionary";
 
@@ -10,6 +11,7 @@ const Ctx = createContext<OfflineDictionary | null>(null);
 export function OfflineDictionaryProvider({ children }: { children: React.ReactNode }) {
   const value = useOfflineDictionary();
   const insets = useWebSafeArea();
+  useEffect(() => { if (Platform.OS === "web") warmOggOpusDecoder(); }, []);
   const active = value.downloadProgress.phase === "audio";
   const lockRef = useRef<any>(null);
 
