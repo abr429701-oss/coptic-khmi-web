@@ -1,6 +1,6 @@
 // Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v20';
+const VERSION = 'khmi-shell-v21';
 const RUNTIME = 'khmi-runtime-v12';
 const PRECACHE = [
   "/coptic-khmi-web/",
@@ -12,16 +12,16 @@ const PRECACHE = [
   "/coptic-khmi-web/icons/apple-touch-icon.png",
   "/coptic-khmi-web/apple-touch-icon.png",
   "/coptic-khmi-web/icons/apple-touch-icon-180.png",
-  "/coptic-khmi-web/dist2/_expo/static/js/web/__common-ff6370a8740a85b4b1634a8dc9a5eefe.js",
+  "/coptic-khmi-web/dist2/_expo/static/js/web/__common-7d7623e8f466f8a30a2fdde4e5b7ea01.js",
   "/coptic-khmi-web/dist2/_expo/static/js/web/__expo-metro-runtime-ed4c1cfa6193d76fc294130e42bd1916.js",
-  "/coptic-khmi-web/dist2/_expo/static/js/web/empty-module-0f3736f7e698a6accfd37ef9742f190d.js",
-  "/coptic-khmi-web/dist2/_expo/static/js/web/entry-693ec7929c4a4ca27d06a4c0b0ba81fb.js",
-  "/coptic-khmi-web/dist2/_expo/static/js/web/html2canvas-5eefb50e7aabe9db069664abc88e1bfb.js",
-  "/coptic-khmi-web/dist2/_expo/static/js/web/index-08e11c9ec9256bc26073de4e0043df0a.js",
-  "/coptic-khmi-web/dist2/_expo/static/js/web/index-705bac65761c0dbf976e1bc1cdfd357e.js",
-  "/coptic-khmi-web/dist2/_expo/static/js/web/index-9c430bac3c0bb791ce7a9af33c2f367d.js",
-  "/coptic-khmi-web/dist2/_expo/static/js/web/jspdf.es-5f346c9f8e9686f17b660bcbf13913f9.js",
-  "/coptic-khmi-web/dist2/_expo/static/js/web/purify-9fa2115b43d36aaecef25daae3886d28.js",
+  "/coptic-khmi-web/dist2/_expo/static/js/web/empty-module-8ac084326a99ab247ed21f2ea263a44c.js",
+  "/coptic-khmi-web/dist2/_expo/static/js/web/entry-a5f035c9f5da101e1ca96cbcfcfb866a.js",
+  "/coptic-khmi-web/dist2/_expo/static/js/web/html2canvas-3067b7f6fdb5fed613ceb0563c10989e.js",
+  "/coptic-khmi-web/dist2/_expo/static/js/web/index-40f5844b26b10c1f0d16ca1db8fa6bc1.js",
+  "/coptic-khmi-web/dist2/_expo/static/js/web/index-b59a787af07c2d4e600e1387003917f8.js",
+  "/coptic-khmi-web/dist2/_expo/static/js/web/index-ec17cc9fe592b0fd8027384e7358946a.js",
+  "/coptic-khmi-web/dist2/_expo/static/js/web/jspdf.es-2f88cd30142c9b6633b759ed989f3731.js",
+  "/coptic-khmi-web/dist2/_expo/static/js/web/purify-4965ce175727b9cf639368f977afd7bc.js",
   "/coptic-khmi-web/dist2/assets/assets/fonts/CSAvaVeni-Regular.e144f2aacf53d8643d983c85c867b1e2.ttf",
   "/coptic-khmi-web/dist2/assets/assets/fonts/ava_arsany.bdc2af915a7fe35fdf00e287e704a5fc.ttf",
   "/coptic-khmi-web/dist2/assets/assets/fonts/ava_our.35c3c08b9128d1847e9138bad62b5cfe.ttf",

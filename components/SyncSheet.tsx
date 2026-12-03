@@ -15,7 +15,6 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { DownloadProgress } from "@/hooks/useOfflineDictionary";
 import { useLang } from "@/contexts/LanguageContext";
-import { WebPushEnableButton } from "@/components/WebPushEnableButton";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
 interface SyncSheetProps {
@@ -291,7 +290,7 @@ export function SyncSheet({
             )}
           </View>
 
-          <WebPushEnableButton />
+          {/* Web Push enable row removed: server push (option A) is not enabled; daily items show as in-app cards. */}
 
           <Text style={[styles.countsText, { color: colors.textSecondary }]}>
             {lang === "ar"
