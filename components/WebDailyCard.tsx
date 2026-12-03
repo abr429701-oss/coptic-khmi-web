@@ -8,7 +8,7 @@ export function WebDailyCard({ card, onClose, onOpen }: { card: WebDailyCardData
   const insets = useWebSafeArea();
   if (Platform.OS !== "web" || !card) return null;
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 8, left: 12, right: 12, zIndex: 99999 }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", bottom: insets.bottom + 16, left: 12, right: 12, zIndex: 99999 }}>
       <Pressable
         onPress={card.entryId ? onOpen : onClose}
         accessibilityRole="button"
