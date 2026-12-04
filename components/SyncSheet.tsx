@@ -176,6 +176,7 @@ export function SyncSheet({
   const [syncing, setSyncing] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [pausing, setPausing] = useState(false);
+  const [confirmReDownload, setConfirmReDownload] = useState(false);
   const [syncResult, setSyncResult] = useState<{ newCount: number; audioCount: number } | null>(null);
 
   const { t, lang } = useLang();
@@ -193,6 +194,15 @@ export function SyncSheet({
     downloadProgress.total > 0 &&
     ((downloadProgress.current > 0 && downloadProgress.current < downloadProgress.total) || downloadProgress.resumable === true);
   const labels = audioActionLabels(lang);
+  // التنزيل مكتمل: كل الملفات محفوظة على الجهاز، فالزر يعرض حالة الاكتمال ويطلب تأكيدًا قبل أي إعادة تنزيل.
+  const isComplete =
+    audioTotalCount > 0 &&
+    (Math.min(audioCount, audioTotalCount) >= audioTotalCount || downloadProgress.phase === "done");
+  const completeColor = "#4CAF50";
+  const dirStyle = {
+    writingDirection: lang === "ar" ? ("rtl" as const) : ("ltr" as const),
+    textAlign: lang === "ar" ? ("right" as const) : ("left" as const),
+  };
   const audioSizeLabel = audioSizeBytes > 0
     ? `${audioSizeKnown ? "" : "≈"}${(audioSizeBytes / 1_000_000).toFixed(0)} MB`
     : lang === "ar" ? "حجم الصوتيات غير متاح حاليًا" : lang === "fr" ? "Taille audio indisponible" : lang === "de" ? "Audiogröße nicht verfügbar" : "Audio size currently unavailable";
@@ -213,6 +223,12 @@ export function SyncSheet({
     finally { setSyncing(false); }
   };
 
+  const runDownload = async () => {
+    setDownloading(true);
+    try { await onDownloadAll(); }
+    finally { setDownloading(false); }
+  };
+
   const handleDownloadAll = async () => {
     // أثناء التنزيل يعيد استدعاء الإجراء طلب الإيقاف؛ بعده يستكمل من الملفات الناقصة.
     if (isActive) {
@@ -221,9 +237,17 @@ export function SyncSheet({
       finally { setPausing(false); }
       return;
     }
-    setDownloading(true);
-    try { await onDownloadAll(); }
-    finally { setDownloading(false); }
+    // بعد اكتمال 100% لا نعيد التنزيل من غير سؤال.
+    if (isComplete) {
+      setConfirmReDownload(true);
+      return;
+    }
+    await runDownload();
+  };
+
+  const confirmReDownloadNow = async () => {
+    setConfirmReDownload(false);
+    await runDownload();
   };
 
   const lastSyncText = lastSync ? getTimeAgo(lastSync) : t.sync.neverSynced;
@@ -356,31 +380,66 @@ export function SyncSheet({
               style={[
                 styles.btn,
                 styles.btnSecondary,
-                { borderColor: colors.copticText },
+                { borderColor: isComplete ? completeColor : colors.copticText },
+                isComplete && styles.btnComplete,
                 ((downloading && !isActive) || pausing) && styles.btnDisabled,
               ]}
               onPress={handleDownloadAll}
               disabled={(downloading && !isActive) || pausing}
               activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={isComplete ? t.sync.downloadComplete : undefined}
             >
               {pausing || (downloading && !isActive)
-                ? <ActivityIndicator size="small" color={colors.copticText} />
-                : <Feather name={isActive ? "pause-circle" : hasResumableProgress ? "play-circle" : "download-cloud"} size={18} color={colors.copticText} />
+                ? <ActivityIndicator size="small" color={isComplete ? completeColor : colors.copticText} />
+                : <Feather name={isActive ? "pause-circle" : isComplete ? "check-circle" : hasResumableProgress ? "play-circle" : "download-cloud"} size={18} color={isComplete ? completeColor : colors.copticText} />
               }
-              <Text style={[styles.btnSecondaryText, { color: colors.copticText }]}> 
+              <Text style={[styles.btnSecondaryText, { color: isComplete ? completeColor : colors.copticText }]}> 
                 {pausing
                   ? labels.pausing
                   : isActive
                   ? labels.pause
-                  : hasResumableProgress
-                    ? labels.resume
-                    : downloading
-                      ? t.sync.downloading
-                      : t.sync.reDownload}
+                  : downloading
+                    ? t.sync.downloading
+                    : isComplete
+                      ? t.sync.downloadComplete
+                      : hasResumableProgress
+                        ? labels.resume
+                        : t.sync.reDownload}
               </Text>
             </TouchableOpacity>
           </View>
           </View>
+
+          {confirmReDownload && (
+            <View style={styles.confirmOverlay}>
+              <View style={[styles.confirmCard, { backgroundColor: colors.sheetBg, borderColor: colors.cardBorder }]}>
+                <Feather name="alert-circle" size={24} color="#C8A951" />
+                <Text style={[styles.confirmTitle, { color: colors.text }, dirStyle]}>
+                  {t.sync.redownloadTitle}
+                </Text>
+                <Text style={[styles.confirmBody, { color: colors.textSecondary }, dirStyle]}>
+                  {t.sync.redownloadBody}
+                </Text>
+                <View style={styles.confirmBtns}>
+                  <TouchableOpacity
+                    style={[styles.confirmBtn, styles.confirmPrimary]}
+                    onPress={confirmReDownloadNow}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.confirmPrimaryText}>{t.sync.redownloadConfirm}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.confirmBtn, styles.confirmCancel, { borderColor: colors.separator }]}
+                    onPress={() => setConfirmReDownload(false)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={[styles.confirmCancelText, { color: colors.textSecondary }]}>{t.sync.redownloadCancel}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          )}
 
         </Pressable>
       </Pressable>
@@ -499,6 +558,33 @@ const styles = StyleSheet.create({
   },
   btnPrimary: { backgroundColor: "#8B0000" },
   btnSecondary: { backgroundColor: "transparent", borderWidth: 1.5 },
+  btnComplete: { backgroundColor: "rgba(76,175,80,0.12)", borderWidth: 1.5 },
+  confirmOverlay: {
+    position: "absolute",
+    top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 22,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+  },
+  confirmCard: {
+    width: "100%",
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 18,
+    gap: 10,
+    alignItems: "center",
+  },
+  confirmTitle: { fontSize: 17, fontFamily: "Inter_700Bold", textAlign: "center" },
+  confirmBody: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 21 },
+  confirmBtns: { flexDirection: "row", gap: 10, marginTop: 6, alignSelf: "stretch" },
+  confirmBtn: { flex: 1, minHeight: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  confirmPrimary: { backgroundColor: "#8B0000" },
+  confirmPrimaryText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  confirmCancel: { borderWidth: 1.5, backgroundColor: "transparent" },
+  confirmCancelText: { fontSize: 15, fontFamily: "Inter_600SemiBold", textAlign: "center" },
   btnDisabled: { opacity: 0.45 },
   btnPrimaryText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_600SemiBold", flexShrink: 1, textAlign: "center" },
   btnSecondaryText: { fontSize: 16, fontFamily: "Inter_600SemiBold", flexShrink: 1, minWidth: 0, textAlign: "center", lineHeight: 22 },
