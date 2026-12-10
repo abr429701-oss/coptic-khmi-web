@@ -1,6 +1,6 @@
 // Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-2026-12-10T12:40:28.847Z';
+const VERSION = 'khmi-shell-2026-12-10T12:56:51.876Z';
 const RUNTIME = 'khmi-runtime-v12';
 const PRECACHE = [
   "/coptic-khmi-web/",
@@ -15,7 +15,7 @@ const PRECACHE = [
   "/coptic-khmi-web/_expo/static/js/web/__common-ff6370a8740a85b4b1634a8dc9a5eefe.js",
   "/coptic-khmi-web/_expo/static/js/web/__expo-metro-runtime-ed4c1cfa6193d76fc294130e42bd1916.js",
   "/coptic-khmi-web/_expo/static/js/web/empty-module-0f3736f7e698a6accfd37ef9742f190d.js",
-  "/coptic-khmi-web/_expo/static/js/web/entry-1bd120550c1ffbe451139aaa631c5fe6.js",
+  "/coptic-khmi-web/_expo/static/js/web/entry-4025524999d324a96b73710c9bce08ee.js",
   "/coptic-khmi-web/_expo/static/js/web/html2canvas-5eefb50e7aabe9db069664abc88e1bfb.js",
   "/coptic-khmi-web/_expo/static/js/web/index-08e11c9ec9256bc26073de4e0043df0a.js",
   "/coptic-khmi-web/_expo/static/js/web/index-705bac65761c0dbf976e1bc1cdfd357e.js",
