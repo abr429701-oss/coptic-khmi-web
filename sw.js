@@ -15,7 +15,7 @@ const PRECACHE = [
   "/coptic-khmi-web/_expo/static/js/web/__common-ff6370a8740a85b4b1634a8dc9a5eefe.js",
   "/coptic-khmi-web/_expo/static/js/web/__expo-metro-runtime-ed4c1cfa6193d76fc294130e42bd1916.js",
   "/coptic-khmi-web/_expo/static/js/web/empty-module-0f3736f7e698a6accfd37ef9742f190d.js",
-  "/coptic-khmi-web/_expo/static/js/web/entry-e49163e2c3316cf961b7e1dd2a741862.js",
+  "/coptic-khmi-web/_expo/static/js/web/entry-1bd120550c1ffbe451139aaa631c5fe6.js",
   "/coptic-khmi-web/_expo/static/js/web/html2canvas-5eefb50e7aabe9db069664abc88e1bfb.js",
   "/coptic-khmi-web/_expo/static/js/web/index-08e11c9ec9256bc26073de4e0043df0a.js",
   "/coptic-khmi-web/_expo/static/js/web/index-705bac65761c0dbf976e1bc1cdfd357e.js",
