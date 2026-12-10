@@ -37,9 +37,11 @@ for (const lang of Object.keys(bibleManifest)) {
 fs.writeFileSync(path.join(DIST, 'offline-manifest.json'), JSON.stringify({ version: 2, resources: precache, bible: bibleFiles }));
 console.log('offline-manifest: ' + precache.length + ' shell + ' + bibleFiles.length + ' bible files');
 
+const BUILD_STAMP = new Date().toISOString();
+
 const sw = `// Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v23';
+const VERSION = 'khmi-shell-${BUILD_STAMP}';
 const RUNTIME = 'khmi-runtime-v12';
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 
@@ -70,9 +72,14 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put('${BASE}/index.html', copy));
-        return res;
+        // Only a real page may replace the cached shell: an error page cached here
+        // would keep a device showing it forever.
+        if (res && res.ok && res.status === 200) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put('${BASE}/index.html', copy));
+          return res;
+        }
+        return caches.match('${BASE}/index.html').then((hit) => hit || res);
       }).catch(() => caches.match('${BASE}/index.html'))
     );
     return;
@@ -138,7 +145,6 @@ const iconTags = [180,167,152,120].map(n => `<link rel="apple-touch-icon" sizes=
 html = html.replace('<head>', '<head>\n  ' + iconTags);
 html = html.replace('<link rel="apple-touch-icon" href="' + BASE + '/icons/apple-touch-icon.png" />', '');
 html = html.replace('</head>', headAdd + '\n</head>');
-const BUILD_STAMP = new Date().toISOString();
 const reg = `
 <script>
   window.__KHMI_BUILD__ = '${BUILD_STAMP}';
