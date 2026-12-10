@@ -1,6 +1,6 @@
 // Coptic Khmi web app service worker. App shell precached; Bible JSON and same-origin
 // GETs cached on demand. Cross-origin data (sheet sync, audio, videos) always goes to network.
-const VERSION = 'khmi-shell-v23';
+const VERSION = 'khmi-shell-2026-12-10T12:40:28.847Z';
 const RUNTIME = 'khmi-runtime-v12';
 const PRECACHE = [
   "/coptic-khmi-web/",
@@ -110,9 +110,14 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put('/coptic-khmi-web/index.html', copy));
-        return res;
+        // Only a real page may replace the cached shell: an error page cached here
+        // would keep a device showing it forever.
+        if (res && res.ok && res.status === 200) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put('/coptic-khmi-web/index.html', copy));
+          return res;
+        }
+        return caches.match('/coptic-khmi-web/index.html').then((hit) => hit || res);
       }).catch(() => caches.match('/coptic-khmi-web/index.html'))
     );
     return;
