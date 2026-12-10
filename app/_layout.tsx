@@ -376,7 +376,32 @@ export default function RootLayout() {
     "nishti": require("../assets/fonts/nishti.ttf"),
   });
 
-  const [fontTimeout, setFontTimeout] = useState(Platform.OS === "web");
+  const [fontTimeout, setFontTimeout] = useState(false);
+  // Web: the bundled faces must be painted-ready before the first frame, otherwise Safari and
+  // Chrome paint Coptic/Arabic text in a fallback face and swap it in later (the "distorted
+  // fonts" report). Force-load the faces the first screens use, then release the render.
+  const [webFontsReady, setWebFontsReady] = useState(Platform.OS !== "web");
+
+  // Web: hold the first paint until the bundled fonts are ready so text never renders in a
+  // fallback face (the "broken fonts" symptom on a cold cache). Safety valve after 6s.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const t = setTimeout(() => setFontTimeout(true), 6000);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const faces = ["coptic", "cairoNormal", "CSAvaVeni-Regular", "Cairo_400Regular", "Cairo_700Bold", "Inter_400Regular"];
+    const anyDoc: any = typeof document !== "undefined" ? document : null;
+    if (!anyDoc || !anyDoc.fonts || !fontsLoaded) { if (!anyDoc || !anyDoc.fonts) setWebFontsReady(true); return; }
+    let alive = true;
+    Promise.all(faces.map((f) => anyDoc.fonts.load('16px "' + f + '"').catch(() => null)))
+      .then(() => anyDoc.fonts.ready)
+      .catch(() => null)
+      .finally(() => { if (alive) setWebFontsReady(true); });
+    return () => { alive = false; };
+  }, [fontsLoaded]);
 
   useEffect(() => {
     if (Platform.OS === "web") return;
@@ -395,7 +420,7 @@ export default function RootLayout() {
     };
   }, []);
 
-  const fontsReady = fontsLoaded || !!fontError || fontTimeout;
+  const fontsReady = (fontsLoaded && webFontsReady) || !!fontError || fontTimeout;
 
   useEffect(() => {
     if (fontsReady) {

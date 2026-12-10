@@ -132,6 +132,14 @@ fs.writeFileSync(path.join(DIST, 'sw.js'), sw);
 // 2) index.html: manifest, iOS web-app meta, icons, SW registration.
 let html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 html = html.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"', 'content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"');
+// Critical fonts: preload the faces the first screen paints with so text never appears in a
+// fallback face while the bundle is still parsing (Safari especially holds the first paint).
+const CRITICAL = /(coptic\.|cairoNormal\.|CSAvaVeni-Regular\.|Cairo_400Regular\.|Cairo_700Bold\.|Inter_400Regular\.)/;
+const fontPreloads = shellFiles
+  .filter(f => /\.(ttf|otf)$/.test(f) && CRITICAL.test(f.split('/').pop()))
+  .map(f => `<link rel="preload" as="font" type="font/ttf" crossorigin href="${f}" />`)
+  .join('\n  ');
+console.log('font preloads: ' + (fontPreloads.match(/preload/g) || []).length);
 const headAdd = `
   <script>window.__KHMI_BASE__ = '${BASE}';</script>
   <link rel="manifest" href="${BASE}/manifest.json" />
@@ -140,7 +148,7 @@ const headAdd = `
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ⲭⲏⲙⲓ" />
-  <link rel="apple-touch-icon" href="${BASE}/icons/apple-touch-icon.png" />`;
+  <link rel="apple-touch-icon" href="${BASE}/icons/apple-touch-icon.png" />` + '\n  ' + fontPreloads;
 const iconTags = [180,167,152,120].map(n => `<link rel="apple-touch-icon" sizes="${n}x${n}" href="${BASE}/icons/apple-touch-icon-${n}.png" />`).join('\n  ') + `\n  <link rel="apple-touch-icon" href="${BASE}/apple-touch-icon.png" />`;
 html = html.replace('<head>', '<head>\n  ' + iconTags);
 html = html.replace('<link rel="apple-touch-icon" href="' + BASE + '/icons/apple-touch-icon.png" />', '');
