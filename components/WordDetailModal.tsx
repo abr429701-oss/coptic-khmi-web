@@ -327,8 +327,12 @@ export function WordDetailModal({
   const tEntry = translations[entryLang as keyof typeof translations] || translations.ar;
   const insets = useSafeAreaInsets();
   const webSafe = useWebSafeArea();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const compactLayout = windowHeight < 960;
+  // Very small phones (320x568, iPhone SE 1st gen): the share card needs to shrink a
+  // little more so the QR and the footer stay inside the card instead of being cut
+  // off at the bottom of its scroll area.
+  const tinyLayout = windowWidth < 360 || windowHeight < 620;
   const { currentAppLink } = useAppUpdate();
 
   useEffect(() => {
@@ -552,13 +556,14 @@ export function WordDetailModal({
               style={[
                 styles.heroCard,
                 compactLayout && styles.heroCardCompact,
+                tinyLayout && styles.heroCardTiny,
                 { backgroundColor: colors.card, borderColor: colors.cardBorder },
               ]}
             >
               <View style={[styles.heroGlowTop, { backgroundColor: colors.copticText + "08" }]} />
               <View style={[styles.heroGlowBottom, { backgroundColor: colors.primary + "05" }]} />
               <View style={[styles.topAccentLine, { backgroundColor: colors.copticText }]} />
-              <Image source={DETAIL_CARD_LOGO} style={[styles.detailLogo, compactLayout && styles.detailLogoCompact]} resizeMode="contain" />
+              <Image source={DETAIL_CARD_LOGO} style={[styles.detailLogo, compactLayout && styles.detailLogoCompact, tinyLayout && styles.detailLogoTiny]} resizeMode="contain" />
 
               <MemoizedDetailHeading
                 heading={cardHeading || ""}
@@ -576,6 +581,7 @@ export function WordDetailModal({
                       style={[
                         styles.metaCell,
                         compactLayout && styles.metaCellCompact,
+                        tinyLayout && styles.metaCellTiny,
                         {
                           backgroundColor: "rgba(91,155,213,0.08)",
                           borderColor: "rgba(91,155,213,0.25)",
@@ -596,6 +602,7 @@ export function WordDetailModal({
                       style={[
                         styles.metaCell,
                         compactLayout && styles.metaCellCompact,
+                        tinyLayout && styles.metaCellTiny,
                         {
                           backgroundColor: colors.chipBg,
                           borderColor: colors.copticText + "30",
@@ -614,20 +621,20 @@ export function WordDetailModal({
                 </View>
               ) : null}
 
-              <View style={[styles.qrRow, compactLayout && styles.qrRowCompact]}>
-                <View style={[styles.qrContainer, compactLayout && styles.qrContainerCompact, { borderColor: colors.copticText + "20" }]}>
+              <View style={[styles.qrRow, compactLayout && styles.qrRowCompact, tinyLayout && styles.qrRowTiny]}>
+                <View style={[styles.qrContainer, compactLayout && styles.qrContainerCompact, tinyLayout && styles.qrContainerTiny, { borderColor: colors.copticText + "20" }]}>
                   <MemoizedQRCode
                     value={`https://copticdictionry.neocities.org/downloads${lang === "ar" ? "" : `?lang=${lang}`}`}
-                    size={compactLayout ? 48 : 65}
+                    size={tinyLayout ? 34 : compactLayout ? 48 : 65}
                     color="#000000"
                     backgroundColor="#ffffff"
                   />
                 </View>
               </View>
 
-              <View style={styles.cardFooter}>
+              <View style={[styles.cardFooter, tinyLayout && styles.cardFooterTiny]}>
                 <View style={[styles.footerLine, { backgroundColor: colors.copticText + "30" }]} />
-                <Text style={[styles.cardBrand, compactLayout && styles.cardBrandCompact, { color: colors.copticText + "60" }]}>{"\u2CAD\u2C8F\u2C99\u2C93"}</Text>
+                <Text style={[styles.cardBrand, compactLayout && styles.cardBrandCompact, tinyLayout && styles.cardBrandTiny, { color: colors.copticText + "60" }]}>{"\u2CAD\u2C8F\u2C99\u2C93"}</Text>
                 <View style={[styles.footerLine, { backgroundColor: colors.copticText + "30" }]} />
               </View>
 
@@ -804,6 +811,11 @@ const styles = StyleSheet.create({
     paddingBottom: 3,
     gap: 5,
   },
+  heroCardTiny: {
+    paddingHorizontal: 12,
+    paddingBottom: 0,
+    gap: 0,
+  },
   heroGlowTop: {
     position: "absolute",
     top: -30,
@@ -913,6 +925,11 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 3,
   },
+  metaCellTiny: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    gap: 2,
+  },
   metaLabel: {
     fontSize: 10,
     fontFamily: "Inter_500Medium",
@@ -939,9 +956,13 @@ const styles = StyleSheet.create({
     width: "100%",
     marginTop: 4,
   },
+  cardFooterTiny: {
+    marginTop: 0,
+  },
   footerLine: { flex: 1, height: 1 },
   detailLogo: { width: 48, height: 48, alignSelf: "center", flexShrink: 0 },
   detailLogoCompact: { width: 36, height: 36 },
+  detailLogoTiny: { width: 26, height: 26 },
   cardBrand: {
     fontSize: 22,
     fontFamily: "CSAvaVeni-Regular",
@@ -949,12 +970,19 @@ const styles = StyleSheet.create({
   cardBrandCompact: {
     fontSize: 19,
   },
+  cardBrandTiny: {
+    fontSize: 15,
+  },
   qrRow: {
     marginTop: 2,
     marginBottom: 0,
     alignItems: 'center',
   },
   qrRowCompact: {
+    marginTop: 0,
+    marginBottom: -2,
+  },
+  qrRowTiny: {
     marginTop: 0,
     marginBottom: -2,
   },
@@ -971,6 +999,9 @@ const styles = StyleSheet.create({
   },
   qrContainerCompact: {
     padding: 4,
+  },
+  qrContainerTiny: {
+    padding: 2,
   },
   noAudio: {
 
